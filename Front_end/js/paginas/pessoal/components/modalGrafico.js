@@ -1,0 +1,155 @@
+// ═══════════════════════════════════════════
+//  COMPONENT — MODAL GRÁFICO
+// ═══════════════════════════════════════════
+import { fetchHistorico } from '../services/historicoService.js';
+import { fetchAcumulado } from '../services/acumuladoService.js';
+import { state } from '../../../state/dashboardState.js';
+
+export async function mostrarGrafico(tipo) {
+  const modal  = document.getElementById('graficoModal');
+  const titulo = document.getElementById('graficoTitulo');
+  const canvas = document.getElementById('graficoCanvas');
+
+  modal.style.display = 'flex';
+
+  modal.onclick = (e) => {
+    if (e.target === modal) fecharModal();
+  };
+
+  if (state.graficoAtual) {
+    state.graficoAtual.destroy();
+    state.graficoAtual = null;
+  }
+
+  // Opções comuns de escala e tooltip
+  const scalesComuns = {
+    x: {
+      ticks: { color: '#71717a', font: { size: 10 }, maxRotation: 45, autoSkip: true /*,maxTicksLimit: 24*/},
+      grid:  { color: 'rgba(255,255,255,0.06)' }
+    },
+    y: {
+      ticks: {
+        color: '#71717a', font: { size: 10 },
+        callback: v => 'R$' + Number(v).toLocaleString('pt-BR')
+      },
+      grid: { color: 'rgba(255,255,255,0.06)' }
+    }
+  };
+
+  const tooltipComum = {
+    backgroundColor: '#27272a',
+    borderWidth: 1,
+    titleColor: '#f4f4f5',
+    bodyColor: '#a1a1aa',
+    padding: 10,
+    callbacks: {
+      label: ctx => ctx.dataset.label + ': R$' + Number(ctx.parsed.y).toLocaleString('pt-BR', { minimumFractionDigits: 2 })
+    }
+  };
+
+  // ── Ganhos — histórico mensal ──
+  if (tipo === 'ganhos') {
+    titulo.innerText = 'Gráfico de Ganhos';
+    const dados  = await fetchHistorico();
+    const labels = dados.map(d => d.mes_ref);
+    const valores = dados.map(d => d.ganhos);
+
+    state.graficoAtual = new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Ganhos',
+          data: valores,
+          backgroundColor: '#22c55e99',
+          borderColor: '#22c55e',
+          borderWidth: 1,
+          borderRadius: 4
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: tooltipComum }, scales: scalesComuns }
+    });
+  }
+
+  // ── Gastos — histórico mensal ──
+  if (tipo === 'gastos') {
+    titulo.innerText = 'Gráfico de Gastos';
+    const dados   = await fetchHistorico();
+    const labels  = dados.map(d => d.mes_ref);
+    const valores = dados.map(d => d.gastos);
+
+    state.graficoAtual = new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Gastos',
+          data: valores,
+          backgroundColor: '#ef444499',
+          borderColor: '#ef4444',
+          borderWidth: 1,
+          borderRadius: 4
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: tooltipComum }, scales: scalesComuns }
+    });
+  }
+
+  // ── Patrimônio — acumulado com barras + linha ──
+  if (tipo === 'patrimonio') {
+    titulo.innerText = 'Crescimento Patrimonial';
+    const dados   = await fetchAcumulado();
+    const labels  = dados.map(d => d.mes_ref);
+    const valores = dados.map(d => d.saldo_acumulado);
+
+    state.graficoAtual = new Chart(canvas, {
+      data: {
+        labels,
+        datasets: [
+          {
+            type: 'bar',
+            label: 'Saldo acumulado',
+            data: valores,
+            backgroundColor: '#e4c20433',
+            borderColor: '#e4c204',
+            borderWidth: 1,
+            borderRadius: 4,
+            order: 2
+          },
+          {
+            type: 'line',
+            label: 'Tendência',
+            data: valores,
+            borderColor: '#ffffff99',
+            borderWidth: 2,
+            pointRadius: 0,
+            fill: false,
+            tension: 0.4,
+            order: 1,
+            tooltip: { enabled: false }
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: tooltipComum
+        },
+        scales: scalesComuns
+      }
+    });
+  }
+}
+
+export function fecharModal() {
+  const modal = document.getElementById('graficoModal');
+  modal.style.display = 'none';
+
+  if (state.graficoAtual) {
+    state.graficoAtual.destroy();
+    state.graficoAtual = null;
+  }
+}

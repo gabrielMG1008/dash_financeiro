@@ -1,0 +1,51 @@
+/* ══════════════════════════════
+   MODAL DE GRÁFICOS
+══════════════════════════════ */
+.grafico-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: none;
+  justify-content: center;
+  align-items: center;
+  z-index: 999;
+}
+
+.grafico-container {
+  width: 80%;
+  max-width: 900px;
+  background: #141414;
+  border: 1px solid #1f2937;
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 0 30px rgba(255,255,255,0.664);
+}
+
+.grafico-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.grafico-header h2 {
+  color: white;
+  font-size: 18px;
+}
+
+.fechar-modal {
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.fechar-modal:hover {
+  color: white;
+}
+
+#graficoCanvas {
+  width: 100% !important;
+  height: 500px !important;
+}

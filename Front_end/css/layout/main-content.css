@@ -1,0 +1,58 @@
+/* ══════════════════════════════
+   MAIN CONTENT
+══════════════════════════════ */
+.main {
+  margin-left: var(--sidebar-w);
+  margin-right: var(--right-w);
+  flex: 1;
+  padding: 20px;
+  min-height: 100vh;
+}
+
+/* ══════════════════════════════
+   CONTROLES DE PERÍODO
+══════════════════════════════ */
+.periodo-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.periodo-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.periodo-input {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.status-badge {
+  font-size: 10px;
+  color: var(--text-muted);
+  font-family: 'DM Mono', monospace;
+}
+
+/* ══════════════════════════════
+   TABS FUTURAS
+══════════════════════════════ */
+.section-coming {
+  background: var(--bg-card);
+  border: 1px dashed var(--text-dim);
+  border-radius: 14px;
+  padding: 40px;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 13px;
+  margin-bottom: 12px;
+}

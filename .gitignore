@@ -1,0 +1,30 @@
+# Ambiente virtual
+.venv/
+
+# Cache do Python
+__pycache__/
+*.py[cod]
+
+# Arquivos temporários
+*.log
+*.tmp
+
+# VS Code
+.vscode/
+
+# Sistema
+Thumbs.db
+.DS_Store
+
+# Variáveis de ambiente (caso você use futuramente)
+.env
+
+# Arquivos compilados
+*.pyd
+*.so
+
+#Arquivo teste
+teste.py
+
+# Dados locais
+Back_end/data/__pycache__/

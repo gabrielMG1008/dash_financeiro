@@ -1,0 +1,26 @@
+/* ══════════════════════════════
+   RESET & GLOBAL
+══════════════════════════════ */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  overflow-x: hidden;
+}
+
+/* ══════════════════════════════
+   DIVISOR
+══════════════════════════════ */
+.divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  width: 100%;
+}

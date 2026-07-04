@@ -1,0 +1,25 @@
+/* ══════════════════════════════
+   ENTRY POINT — importa tudo
+   na ordem correta de cascata
+══════════════════════════════ */
+
+/* 1. Tokens globais */
+@import './variables.css';
+@import './main.css';
+
+/* 2. Layout */
+@import './layout/sidebar.css';
+@import './layout/main-content.css';
+@import './layout/right-panel.css';
+@import './layout/responsive.css';
+
+/* 3. Componentes */
+@import './components/buttons.css';
+@import './components/cards.css';
+@import './components/metrics.css';
+@import './components/charts.css';
+@import './components/loading.css';
+@import './components/modal.css';
+
+/* 4. Páginas */
+@import './pages/dashboard.css';

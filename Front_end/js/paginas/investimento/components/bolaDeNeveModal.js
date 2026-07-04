@@ -1,0 +1,138 @@
+// ═══════════════════════════════════════════
+//  COMPONENT — BOLA DE NEVE MODAL
+// ═══════════════════════════════════════════
+import { API } from '../../../config/api.js';
+
+const fmtBRL = v => 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+let dadosBolaDeNeve = null;
+
+async function fetchBolaDeNeve() {
+  if (dadosBolaDeNeve) return dadosBolaDeNeve;
+  const res = await fetch(`${API}/investimentos/bola-de-neve`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  dadosBolaDeNeve = await res.json();
+  return dadosBolaDeNeve;
+}
+
+// ── Aside: mostra o ativo mais próximo ───────────────────
+export async function carregarBolaDeNeveAside() {
+  const container = document.getElementById('bola-neve-aside');
+  if (!container) return;
+
+  try {
+    const dados = await fetchBolaDeNeve();
+    if (!dados.length) { container.innerHTML = '—'; return; }
+
+    const top = dados[0];
+    const pct = top.progresso_pct;
+    const cor = pct >= 75 ? 'var(--positive)' : pct >= 40 ? 'var(--accent)' : 'var(--warn)';
+
+    container.innerHTML = `
+      <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">
+        ${top.ticker}
+        <span style="float:right;color:${cor};font-weight:600;">${pct}%</span>
+      </div>
+      <div style="background:var(--bg-card2);border-radius:4px;height:5px;overflow:hidden;">
+        <div style="width:${pct}%;height:100%;background:${cor};border-radius:4px;transition:width 0.8s ease;"></div>
+      </div>
+      <div style="font-size:10px;color:var(--text-dim);margin-top:4px;">
+        faltam ${top.faltam_cotas} cotas · ${fmtBRL(top.faltam_reais)}
+      </div>`;
+  } catch (e) {
+    container.innerHTML = `<span style="color:var(--negative);font-size:10px;">erro</span>`;
+  }
+}
+
+// ── Modal: tabela completa de bola de neve ───────────────
+export async function abrirModalBolaDeNeve() {
+  // Limpa qualquer modal anterior
+  const containerAnterior = document.getElementById('invest-modal-conteudo');
+  if (containerAnterior) containerAnterior.remove();
+
+  const modal  = document.getElementById('graficoModal');
+  const titulo = document.getElementById('graficoTitulo');
+  const canvas = document.getElementById('graficoCanvas');
+
+  titulo.innerText     = 'Bola de neve — Progresso de autofinanciamento';
+  canvas.style.display = 'none';
+
+  let tabela = document.getElementById('bola-neve-tabela');
+  if (!tabela) {
+    tabela = document.createElement('div');
+    tabela.id = 'bola-neve-tabela';
+    canvas.parentNode.insertBefore(tabela, canvas.nextSibling);
+  }
+
+  tabela.innerHTML = '<div class="loading"><span class="spinner"></span>calculando…</div>';
+  modal.style.display = 'flex';
+  modal.onclick = (e) => { if (e.target === modal) fecharModalBolaDeNeve(); };
+
+  try {
+    const dados = await fetchBolaDeNeve();
+
+    const linhas = dados.map(d => {
+      const pct = d.progresso_pct;
+      const cor = pct >= 75 ? 'var(--positive)' : pct >= 40 ? 'var(--accent)' : 'var(--warn)';
+      return `
+        <tr>
+          <td><strong style="color:var(--accent)">${d.ticker}</strong></td>
+          <td>${fmtBRL(d.preco)}</td>
+          <td style="color:var(--warn)">R$ ${Number(d.div_por_cota).toFixed(4)}</td>
+          <td>${d.cotas_atuais}</td>
+          <td>${d.cotas_necessarias}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="flex:1;background:var(--bg-card2);border-radius:4px;height:6px;overflow:hidden;">
+                <div style="width:${pct}%;height:100%;background:${cor};border-radius:4px;"></div>
+              </div>
+              <span style="color:${cor};font-size:11px;font-weight:600;min-width:36px;">${pct}%</span>
+            </div>
+          </td>
+          <td style="color:var(--text-muted)">${d.faltam_cotas} cotas</td>
+          <td style="color:var(--negative)">${fmtBRL(d.faltam_reais)}</td>
+        </tr>`;
+    }).join('');
+
+    tabela.innerHTML = `
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:12px;color:var(--text);">
+          <thead>
+            <tr style="color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:0.06em;border-bottom:1px solid var(--border);">
+              <th style="padding:10px 8px;text-align:left;">Ativo</th>
+              <th style="padding:10px 8px;text-align:left;">Preço cota</th>
+              <th style="padding:10px 8px;text-align:left;">Div/cota</th>
+              <th style="padding:10px 8px;text-align:left;">Cotas atuais</th>
+              <th style="padding:10px 8px;text-align:left;">Cotas p/ pagar</th>
+              <th style="padding:10px 8px;text-align:left;min-width:160px;">Progresso</th>
+              <th style="padding:10px 8px;text-align:left;">Faltam</th>
+              <th style="padding:10px 8px;text-align:left;">Valor faltante</th>
+            </tr>
+          </thead>
+          <tbody>${linhas}</tbody>
+        </table>
+        <div style="margin-top:12px;padding:10px;background:var(--bg-card2);border-radius:8px;font-size:11px;color:var(--text-muted);">
+          💡 <strong style="color:var(--text);">Como funciona:</strong>
+          Cotas p/ pagar = Preço ÷ Dividendo por cota.
+          Quando você atingir esse número, os dividendos mensais pagarão 1 nova cota automaticamente.
+        </div>
+      </div>`;
+
+  } catch (e) {
+    tabela.innerHTML = `<div class="error-state">Erro: ${e.message}</div>`;
+  }
+}
+
+// ── Fecha modal ──────────────────────────────────────────
+export function fecharModalBolaDeNeve() {
+  const modal     = document.getElementById('graficoModal');
+  const canvas    = document.getElementById('graficoCanvas');
+  const tabela    = document.getElementById('bola-neve-tabela');
+  const container = document.getElementById('invest-modal-conteudo');
+
+  modal.style.display  = 'none';
+  canvas.style.display = 'block';
+  if (tabela)    tabela.remove();
+  if (container) container.remove();
+  dadosBolaDeNeve = null;
+}

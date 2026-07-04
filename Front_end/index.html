@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Financeiro</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <script src="/vendor/chart.umd.js"></script>
+  <script src="/vendor/hammer.min.js"></script>
+  <script src="/vendor/chartjs-plugin-zoom.min.js"></script>
+
+  <link rel="stylesheet" href="css/index.css">
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════
+     SIDEBAR ESQUERDA
+════════════════════════════════════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">⚔️⏱️🏆🪖</div>
+
+  <div class="sidebar-update">
+    Última atualização
+    <span id="last-update">—</span>
+  </div>
+
+  <button class="nav-btn disabled" onclick="switchTab('metas')">Metas</button>
+  <button class="nav-btn active"   onclick="switchTab('pessoal')">Pessoal</button>
+  <button class="nav-btn disabled" onclick="switchTab('negocios')">Negócios</button>
+  <button class="nav-btn"          onclick="switchTab('investimentos')">Investimentos</button>
+</aside>
+
+
+<!-- ═══════════════════════════════════════════
+     CONTEÚDO PRINCIPAL
+════════════════════════════════════════════ -->
+<main class="main">
+
+  <!-- ─── TAB: PESSOAL ─── -->
+  <div id="tab-pessoal">
+
+    <div class="periodo-bar">
+      <label class="periodo-label" for="mes-input">Período</label>
+      <input type="month" id="mes-input" class="periodo-input">
+      <button class="btn-atualizar" onclick="carregarTudo()">Atualizar</button>
+      <span id="status-badge" class="status-badge"></span>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-label">Ganhos do mês</div>
+        <div class="metric-value" id="ganhos-mes">—</div>
+        <div class="metric-variation neutral" id="var-ganhos">
+          <span class="spinner" id="spin-ganhos"></span>carregando…
+        </div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Gastos do mês</div>
+        <div class="metric-value" id="gastos-mes">—</div>
+        <div class="metric-variation neutral" id="var-gastos">
+          <span class="spinner" id="spin-gastos"></span>carregando…
+        </div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Saldo atual</div>
+        <div class="metric-value" id="saldo-atual">—</div>
+        <div class="metric-variation neutral" id="var-saldo">
+          <span class="spinner" id="spin-saldo"></span>carregando…
+        </div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Custo de vida</div>
+        <div class="metric-value" id="custo-vida">—</div>
+      </div>
+    </div>
+
+    <div class="sub-metrics-grid">
+      <div class="sub-metric">
+        <div class="sub-metric-label">Taxa econômica</div>
+        <div class="sub-metric-value" id="taxa-economica">—</div>
+      </div>
+      <div class="sub-metric">
+        <div class="sub-metric-label">Taxa de gasto</div>
+        <div class="sub-metric-value" id="taxa-gasto">—</div>
+      </div>
+      <div class="sub-metric">
+        <div class="sub-metric-label">Fluxo líquido</div>
+        <div class="sub-metric-value" id="fluxo-liquido">—</div>
+      </div>
+      <div class="sub-metric">
+        <div class="sub-metric-label">Meta de gasto</div>
+        <div class="meta-bar-wrap" id="meta-gasto-wrap">
+          <div class="sub-metric-value" id="meta-gasto-val">—</div>
+          <div class="meta-bar-track">
+            <div class="meta-bar-fill" id="meta-bar" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">
+        <span class="chart-title-dot"></span>
+        Histórico de ganhos, gastos e ponto de equilíbrio
+      </div>
+      <div id="historico-loading" class="loading"><span class="spinner"></span>buscando dados…</div>
+      <div class="chart-wrapper" style="display:none;" id="historico-wrap">
+        <canvas id="chartHistorico"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">
+        <span class="chart-title-dot" style="background:var(--accent2);"></span>
+        Gastos e Ganhos acumulado
+      </div>
+      <div id="acumulado-loading" class="loading"><span class="spinner"></span>buscando dados…</div>
+      <div class="chart-wrapper" style="display:none;" id="acumulado-wrap">
+        <canvas id="chartAcumulado"></canvas>
+      </div>
+    </div>
+
+  </div><!-- /tab-pessoal -->
+
+
+  <!-- ─── TAB: INVESTIMENTOS ─── -->
+  <div id="tab-investimentos" style="display:none;">
+
+    <div class="periodo-bar">
+      <label class="periodo-label" for="mes-input-invest">Período</label>
+      <input type="month" id="mes-input-invest" class="periodo-input">
+      <button class="btn-atualizar" onclick="carregarTudoInvest()">Atualizar</button>
+    </div>
+
+    <!-- Cards + Pizza lado a lado -->
+    <div style="display:grid; grid-template-columns:2fr 1fr; gap:10px; margin-bottom:12px; align-items:start;">
+
+      <!-- Coluna esquerda: cards -->
+      <div style="display:flex; flex-direction:column; gap:10px;">
+
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;">
+          <div class="metric-card">
+            <div class="metric-label">Patrimônio investido</div>
+            <div class="metric-value" id="invest-patrimonio">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Aporte do mês</div>
+            <div class="metric-value" id="invest-aporte-mes">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Dividendos do mês</div>
+            <div class="metric-value" id="invest-dividendos-mes">—</div>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;">
+          <div class="metric-card">
+            <div class="metric-label">Dividendos totais</div>
+            <div class="metric-value" id="invest-dividendos-total">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Rentabilidade</div>
+            <div class="metric-value" id="invest-rentabilidade">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Aporte médio mensal</div>
+            <div class="metric-value" id="invest-aporte-medio">—</div>
+          </div>
+        </div>
+
+      </div><!-- /coluna esquerda -->
+
+      <!-- Coluna direita: pizza -->
+      <div class="chart-card" style="margin-bottom:0;">
+        <div class="chart-title">
+          <span class="chart-title-dot"></span>
+          Distribuição da carteira
+        </div>
+        <div id="carteira-loading" class="loading"><span class="spinner"></span>buscando dados…</div>
+        <div class="chart-wrapper" style="display:none; height:105px;" id="carteira-wrap">
+          <canvas id="chartCarteira"></canvas>
+        </div>
+      </div>
+
+    </div><!-- /cards + pizza -->
+
+    <!-- Carteira detalhada — largura total -->
+    <div class="chart-card">
+      <div class="chart-title">
+        <span class="chart-title-dot" style="background:var(--accent2);"></span>
+        Carteira detalhada
+      </div>
+      <div id="carteira-detalhada"></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">
+        <span class="chart-title-dot" style="background:var(--warn);"></span>
+        Evolução dos dividendos por ativo
+      </div>
+      <div id="dividendos-evolucao-loading" class="loading">
+        <span class="spinner"></span>buscando dados…
+      </div>
+      <div class="chart-wrapper" style="display:none;" id="dividendos-evolucao-wrap">
+        <canvas id="chartDividendosEvolucao"></canvas>
+      </div>
+    </div>
+
+  </div><!-- /tab-investimentos -->
+
+
+  <!-- ─── TABs futuras ─── -->
+  <div id="tab-metas"    style="display:none;"><div class="section-coming">Dashboard de Metas em breve</div></div>
+  <div id="tab-negocios" style="display:none;"><div class="section-coming">Dashboard de Negócios em breve</div></div>
+
+</main><!-- /main -->
+
+
+<!-- ═══════════════════════════════════════════
+     PAINEL DIREITO — dinâmico por aba
+════════════════════════════════════════════ -->
+<aside class="right-panel">
+
+  <!-- ─── PAINEL PESSOAL ─── -->
+  <div id="right-pessoal">
+    <div class="right-metric">
+      <div class="right-metric-label" style="font-size:11px;color:var(--text-muted);font-weight:500;">Volatilidade</div>
+      <div class="right-metric-value volatilidade-val" id="volatilidade-val">—</div>
+    </div>
+    <hr class="divider">
+    <div class="right-metric">
+      <div class="right-metric-label">Reserva de segurança</div>
+      <div class="right-metric-value" id="reserva-val" style="color:var(--positive);">—</div>
+    </div>
+    <hr class="divider">
+    <div class="right-section">
+      <div class="right-section-label">Mais opções</div>
+      <button class="right-btn" onclick="mostrarGrafico('ganhos')">Gráfico de ganhos</button>
+      <button class="right-btn" onclick="mostrarGrafico('gastos')">Gráfico de gastos</button>
+      <button class="right-btn" onclick="mostrarGrafico('patrimonio')">Crescimento patrimonial</button>
+      <button class="right-btn" onclick="verExtratos()">Ver extratos</button>
+    </div>
+  </div>
+
+  <!-- ─── PAINEL INVESTIMENTOS ─── -->
+  <div id="right-investimentos" style="display:none;">
+
+    <div class="right-metric">
+      <div class="right-metric-label">Reserva de segurança</div>
+      <div class="right-metric-value" id="invest-reserva-val" style="color:var(--positive);">—</div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- Bola de neve: ativo mais próximo -->
+    <div class="right-metric">
+      <div class="right-metric-label" style="margin-bottom:6px;">Bola de neve</div>
+      <div id="bola-neve-aside">
+        <div style="font-size:10px;color:var(--text-dim);">carregando…</div>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="right-section">
+      <div class="right-section-label">Mais opções</div>
+      <button class="right-btn" onclick="abrirModalAportes()">Histórico de aportes</button>
+      <button class="right-btn" onclick="abrirModalDividendos()">Dividendos recebidos</button>
+      <button class="right-btn" onclick="abrirModalBolaDeNeve()">Bola de neve</button>
+      <button class="right-btn" onclick="abrirModalReserva()">Reserva de emergência</button>
+    </div>
+
+  </div>
+
+</aside>
+
+
+<!-- ═══════════════════════════════════════════
+     MODAL
+════════════════════════════════════════════ -->
+<div id="graficoModal" class="grafico-modal">
+  <div class="grafico-container">
+    <div class="grafico-header">
+      <h2 id="graficoTitulo">Gráfico</h2>
+      <button class="fechar-modal" onclick="fecharModal()">✕</button>
+    </div>
+    <canvas id="graficoCanvas"></canvas>
+  </div>
+</div>
+
+<script type="module" src="/js/app.js"></script>
+
+</body>
+</html>
