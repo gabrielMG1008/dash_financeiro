@@ -15,28 +15,45 @@
 </head>
 <body>
 
-<!-- ═══════════════════════════════════════════
-     SIDEBAR ESQUERDA
-════════════════════════════════════════════ -->
 <aside class="sidebar">
   <div class="sidebar-logo">⚔️⏱️🏆🪖</div>
-
   <div class="sidebar-update">
     Última atualização
     <span id="last-update">—</span>
   </div>
-
-  <button class="nav-btn disabled" onclick="switchTab('metas')">Metas</button>
-  <button class="nav-btn active"   onclick="switchTab('pessoal')">Pessoal</button>
+  <button class="nav-btn" onclick="switchTab('metas')">Metas</button>
+  <button class="nav-btn active" onclick="switchTab('pessoal')">Pessoal</button>
   <button class="nav-btn disabled" onclick="switchTab('negocios')">Negócios</button>
-  <button class="nav-btn"          onclick="switchTab('investimentos')">Investimentos</button>
+  <button class="nav-btn" onclick="switchTab('investimentos')">Investimentos</button>
 </aside>
 
-
-<!-- ═══════════════════════════════════════════
-     CONTEÚDO PRINCIPAL
-════════════════════════════════════════════ -->
 <main class="main">
+
+  <!-- ─── TAB: METAS ─── -->
+  <div id="tab-metas" style="display:none;">
+
+    <!-- Carrossel de emblemas conquistados -->
+    <div id="metas-emblemas" style="margin-bottom:16px;">
+      <div class="loading"><span class="spinner"></span>carregando…</div>
+    </div>
+
+    <!-- Layout: barras esquerda + foco direita -->
+    <div style="display:grid; grid-template-columns:1.2fr 1fr; gap:16px;">
+
+      <!-- Lado esquerdo: barras de progresso -->
+      <div id="metas-barras">
+        <div class="loading"><span class="spinner"></span>carregando…</div>
+      </div>
+
+      <!-- Lado direito: foco + botões de olho -->
+      <div id="metas-foco">
+        <div class="loading"><span class="spinner"></span>carregando…</div>
+      </div>
+
+    </div>
+
+  </div><!-- /tab-metas -->
+
 
   <!-- ─── TAB: PESSOAL ─── -->
   <div id="tab-pessoal">
@@ -134,12 +151,8 @@
       <button class="btn-atualizar" onclick="carregarTudoInvest()">Atualizar</button>
     </div>
 
-    <!-- Cards + Pizza lado a lado -->
     <div style="display:grid; grid-template-columns:2fr 1fr; gap:10px; margin-bottom:12px; align-items:start;">
-
-      <!-- Coluna esquerda: cards -->
       <div style="display:flex; flex-direction:column; gap:10px;">
-
         <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;">
           <div class="metric-card">
             <div class="metric-label">Patrimônio investido</div>
@@ -154,7 +167,6 @@
             <div class="metric-value" id="invest-dividendos-mes">—</div>
           </div>
         </div>
-
         <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;">
           <div class="metric-card">
             <div class="metric-label">Dividendos totais</div>
@@ -169,10 +181,8 @@
             <div class="metric-value" id="invest-aporte-medio">—</div>
           </div>
         </div>
+      </div>
 
-      </div><!-- /coluna esquerda -->
-
-      <!-- Coluna direita: pizza -->
       <div class="chart-card" style="margin-bottom:0;">
         <div class="chart-title">
           <span class="chart-title-dot"></span>
@@ -183,10 +193,8 @@
           <canvas id="chartCarteira"></canvas>
         </div>
       </div>
+    </div>
 
-    </div><!-- /cards + pizza -->
-
-    <!-- Carteira detalhada — largura total -->
     <div class="chart-card">
       <div class="chart-title">
         <span class="chart-title-dot" style="background:var(--accent2);"></span>
@@ -200,9 +208,7 @@
         <span class="chart-title-dot" style="background:var(--warn);"></span>
         Evolução dos dividendos por ativo
       </div>
-      <div id="dividendos-evolucao-loading" class="loading">
-        <span class="spinner"></span>buscando dados…
-      </div>
+      <div id="dividendos-evolucao-loading" class="loading"><span class="spinner"></span>buscando dados…</div>
       <div class="chart-wrapper" style="display:none;" id="dividendos-evolucao-wrap">
         <canvas id="chartDividendosEvolucao"></canvas>
       </div>
@@ -211,19 +217,16 @@
   </div><!-- /tab-investimentos -->
 
 
-  <!-- ─── TABs futuras ─── -->
-  <div id="tab-metas"    style="display:none;"><div class="section-coming">Dashboard de Metas em breve</div></div>
   <div id="tab-negocios" style="display:none;"><div class="section-coming">Dashboard de Negócios em breve</div></div>
 
-</main><!-- /main -->
+</main>
 
 
 <!-- ═══════════════════════════════════════════
-     PAINEL DIREITO — dinâmico por aba
+     PAINEL DIREITO
 ════════════════════════════════════════════ -->
 <aside class="right-panel">
 
-  <!-- ─── PAINEL PESSOAL ─── -->
   <div id="right-pessoal">
     <div class="right-metric">
       <div class="right-metric-label" style="font-size:11px;color:var(--text-muted);font-weight:500;">Volatilidade</div>
@@ -244,26 +247,19 @@
     </div>
   </div>
 
-  <!-- ─── PAINEL INVESTIMENTOS ─── -->
   <div id="right-investimentos" style="display:none;">
-
     <div class="right-metric">
       <div class="right-metric-label">Reserva de segurança</div>
       <div class="right-metric-value" id="invest-reserva-val" style="color:var(--positive);">—</div>
     </div>
-
     <hr class="divider">
-
-    <!-- Bola de neve: ativo mais próximo -->
     <div class="right-metric">
       <div class="right-metric-label" style="margin-bottom:6px;">Bola de neve</div>
       <div id="bola-neve-aside">
         <div style="font-size:10px;color:var(--text-dim);">carregando…</div>
       </div>
     </div>
-
     <hr class="divider">
-
     <div class="right-section">
       <div class="right-section-label">Mais opções</div>
       <button class="right-btn" onclick="abrirModalAportes()">Histórico de aportes</button>
@@ -271,14 +267,13 @@
       <button class="right-btn" onclick="abrirModalBolaDeNeve()">Bola de neve</button>
       <button class="right-btn" onclick="abrirModalReserva()">Reserva de emergência</button>
     </div>
-
   </div>
 
 </aside>
 
 
 <!-- ═══════════════════════════════════════════
-     MODAL
+     MODAL GRÁFICOS (pessoal/investimentos)
 ════════════════════════════════════════════ -->
 <div id="graficoModal" class="grafico-modal">
   <div class="grafico-container">
@@ -287,6 +282,20 @@
       <button class="fechar-modal" onclick="fecharModal()">✕</button>
     </div>
     <canvas id="graficoCanvas"></canvas>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════
+     MODAL DE OBJETIVOS (Metas)
+════════════════════════════════════════════ -->
+<div id="metasModal" class="grafico-modal">
+  <div class="grafico-container">
+    <div class="grafico-header">
+      <h2 id="metasModalTitulo">Objetivos</h2>
+      <button class="fechar-modal" onclick="fecharModalObjetivos()">✕</button>
+    </div>
+    <div id="metasModalCorpo" style="max-height:520px;overflow-y:auto;padding:4px;"></div>
   </div>
 </div>
 

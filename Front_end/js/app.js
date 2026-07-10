@@ -13,9 +13,13 @@ import { mostrarGrafico, fecharModal } from './paginas/pessoal/components/modalG
 // ── Investimentos ─────────────────────────
 import { carregarTudoInvest } from './paginas/investimento/pages/investimentos.js';
 import { carregarBolaDeNeveAside, abrirModalBolaDeNeve, fecharModalBolaDeNeve } from './paginas/investimento/components/bolaDeNeveModal.js';
-import { abrirModalAportes, abrirModalDividendos, abrirModalReserva  } from './paginas/investimento/components/investModais.js';
+import { abrirModalAportes, abrirModalDividendos, abrirModalReserva } from './paginas/investimento/components/investModais.js';
 import { carregarReservaEmergencia, carregarReservaAside } from './paginas/investimento/components/reservaEmergencia.js';
 
+// ── Metas ──────────────────────────────────
+import { carregarTudoMetas } from './paginas/metas/pages/metas.js';
+// metas.js já expõe abrirModalObjetivos, fecharModalObjetivos, metasCriarObjetivo,
+// metasDefinirFoco, metasConcluir e metasDeletar diretamente no window.
 
 Chart.register(ChartZoom);
 
@@ -23,10 +27,10 @@ Chart.register(ChartZoom);
 //  INICIALIZAÇÃO
 // ═══════════════════════════════════════════
 window.addEventListener('DOMContentLoaded', () => {
-  const hoje     = new Date();
+  const hoje = new Date();
   const mesAtual = hoje.toISOString().slice(0, 7);
 
-  document.getElementById('mes-input').value        = mesAtual;
+  document.getElementById('mes-input').value = mesAtual;
   document.getElementById('mes-input-invest').value = mesAtual;
 
   const upEl = document.getElementById('last-update');
@@ -57,17 +61,18 @@ window.fecharModal = () => {
 };
 
 // Expõe funções para chamada via HTML (onclick, etc.)
-window.switchTab               = switchTab;
-window.mostrarGrafico          = mostrarGrafico;
-window.fecharModal             = fecharModal;
-window.carregarTudo            = carregarTudo;
-window.carregarTudoInvest      = carregarTudoInvest;
-window.verExtratos             = () => alert('Módulo de extratos — em breve.');
-window.abrirModalBolaDeNeve    = abrirModalBolaDeNeve;
-window.fecharModalBolaDeNeve   = fecharModalBolaDeNeve;
-window.abrirModalAportes       = abrirModalAportes;
-window.abrirModalDividendos    = abrirModalDividendos;
-window.carregarBolaDeNeveAside = carregarBolaDeNeveAside;
-window.carregarReservaAside    = carregarReservaAside;
-window.carregarReservaEmergencia = carregarReservaEmergencia;
-window.abrirModalReserva = abrirModalReserva;
+window.switchTab                 = switchTab;
+window.mostrarGrafico             = mostrarGrafico;
+window.fecharModal                = fecharModal;
+window.carregarTudo               = carregarTudo;
+window.carregarTudoInvest         = carregarTudoInvest;
+window.carregarTudoMetas          = carregarTudoMetas;
+window.verExtratos                = () => alert('Módulo de extratos — em breve.');
+window.abrirModalBolaDeNeve        = abrirModalBolaDeNeve;
+window.fecharModalBolaDeNeve       = fecharModalBolaDeNeve;
+window.abrirModalAportes           = abrirModalAportes;
+window.abrirModalDividendos        = abrirModalDividendos;
+window.abrirModalReserva           = abrirModalReserva;
+window.carregarBolaDeNeveAside     = carregarBolaDeNeveAside;
+window.carregarReservaAside        = carregarReservaAside;
+window.carregarReservaEmergencia   = carregarReservaEmergencia;

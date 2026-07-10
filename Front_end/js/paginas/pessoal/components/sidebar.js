@@ -39,5 +39,9 @@ export function switchTab(tab) {
       })
       .catch(() => {});
   }
+
+  if (tab === 'metas') {
+  window.carregarTudoMetas?.();
+  }
 }
 

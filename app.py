@@ -7,6 +7,7 @@ from Back_end.data.repository import dados_bancarios
 from Back_end.treatment.treatment import preparar_base_financeira
 from Back_end.paineis.pessoal.services.calculos import *
 from Back_end.paineis.investimento.routes.routes import bp as investimentos_bp
+from Back_end.paineis.metas.routes.routes import bp as metas_bp
 
 # ── Caminhos ──────────────────────────────────────────────
 BASE_DIR     = os.path.dirname(os.path.abspath(__file__))
@@ -149,6 +150,7 @@ def analise():
         "crescimento_patrimonio": crescimento_patrimonio(df)
     })
 
+app.register_blueprint(metas_bp, url_prefix="/metas")
 
 # ══════════════════════════════════════════════════════════
 if __name__ == "__main__":
