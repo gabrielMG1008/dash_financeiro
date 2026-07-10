@@ -7,8 +7,8 @@ import pandas as pd
 from Back_end.data.repository import dados_bancarios
 from Back_end.treatment.treatment import preparar_base_financeira
 from Back_end.paineis.pessoal.services.calculos import saldo_atual
-from Back_end.paineis.metas.routes.models import Objetivo
-from Back_end.paineis.metas.routes.routes import repository as repo
+from Back_end.paineis.metas.models import Objetivo
+from Back_end.paineis.metas import repository as repo
 from Back_end.paineis.metas.services.calculos import resumo_metas, progresso_objetivo
 
 bp = Blueprint("metas", __name__)

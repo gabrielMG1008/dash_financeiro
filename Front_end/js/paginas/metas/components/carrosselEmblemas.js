@@ -2,7 +2,7 @@
 //  COMPONENT — CARROSSEL DE EMBLEMAS (Metas)
 //  Mostra objetivos concluídos passando automaticamente
 // ═══════════════════════════════════════════
-import { fetchResumoMetas } from '../services/metasService.js';
+import { fetchResumoMetas } from '../services/metasServices.js';
 
 let intervaloCarrossel = null;
 let indiceAtual = 0;

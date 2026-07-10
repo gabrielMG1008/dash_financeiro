@@ -8,7 +8,7 @@ import {
   definirFoco,
   concluirObjetivo,
   deletarObjetivo
-} from '../services/metasService.js';
+} from '../services/metasServices.js';
 import { carregarBarrasProgresso } from './barrasProgresso.js';
 import { carregarFocoAtual } from './focoAtual.js';
 import { carregarCarrosselEmblemas } from './carrosselEmblemas.js';

@@ -1,8 +1,8 @@
 # ═══════════════════════════════════════════
 #  METAS — Cálculos
 # ═══════════════════════════════════════════
-from Back_end.paineis.metas.routes.models import Objetivo
-from Back_end.paineis.metas.routes.repository import listar
+from Back_end.paineis.metas.models import Objetivo
+from Back_end.paineis.metas.repository import listar
 
 
 def progresso_objetivo(objetivo: Objetivo, saldo_atual: float) -> dict:

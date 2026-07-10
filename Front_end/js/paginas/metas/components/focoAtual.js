@@ -2,7 +2,7 @@
 //  COMPONENT — BARRAS DE PROGRESSO (Metas)
 //  Lado esquerdo: Global + Investimento + Negócios + Pessoal
 // ═══════════════════════════════════════════
-import { fetchResumoMetas } from '../services/metasService.js';
+import { fetchResumoMetas } from '../services/metasServices.js';
 
 const ICONES = {
   investimentos: '📈',

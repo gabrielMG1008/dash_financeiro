@@ -5,7 +5,7 @@
 import json
 import os
 from typing import Optional
-from Back_end.paineis.metas.routes.models import Objetivo
+from Back_end.paineis.metas.models import Objetivo
 
 METAS_PATH = os.path.join(
     os.path.dirname(os.path.abspath(__file__)),
