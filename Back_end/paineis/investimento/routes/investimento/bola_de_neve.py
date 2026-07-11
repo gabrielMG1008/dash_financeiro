@@ -1,8 +1,14 @@
 # ═══════════════════════════════════════════
 #  BOLA DE NEVE — Progresso de autofinanciamento
+#  Sistema de níveis: ao atingir a meta de
+#  autofinanciar 1 cota/mês, a meta sobe 10x
+#  (0.1x → 1x → 10x → 100x → 1000x → 10000x)
 # ═══════════════════════════════════════════
 import yfinance as yf
 from Back_end.paineis.investimento.routes.investimento.carteira_service import cotas_por_ativo
+
+# Escala de níveis: cada nível é 10x maior que o anterior
+NIVEIS = [0.1, 1, 10, 100, 1000, 10000]
 
 
 def _dados_yfinance(ticker: str) -> dict:
@@ -17,8 +23,34 @@ def _dados_yfinance(ticker: str) -> dict:
         return {"preco": 0.0, "div_por_cota": 0.0}
 
 
+def _nivel_atual(cotas_atuais: float, cotas_base: float) -> tuple[int, float, float]:
+    """
+    Determina em qual nível o ativo está e qual é o próximo.
+
+    Retorna:
+        nivel_idx     — índice do nível atual alcançado
+        fator_atual   — multiplicador do nível atual (ex: 1, 10, 100...)
+        fator_proximo — multiplicador do próximo nível a perseguir
+    """
+    if cotas_base <= 0:
+        return 0, NIVEIS[0], NIVEIS[1]
+
+    razao = cotas_atuais / cotas_base
+
+    nivel_idx = 0
+    for i, fator in enumerate(NIVEIS):
+        if razao >= fator:
+            nivel_idx = i
+
+    proximo_idx   = min(nivel_idx + 1, len(NIVEIS) - 1)
+    fator_atual   = NIVEIS[nivel_idx]
+    fator_proximo = NIVEIS[proximo_idx]
+
+    return nivel_idx, fator_atual, fator_proximo
+
+
 def progresso_bola_de_neve(df=None) -> list:
-    cotas    = cotas_por_ativo()
+    cotas     = cotas_por_ativo()
     resultado = []
 
     for ticker, dados in cotas.items():
@@ -29,21 +61,44 @@ def progresso_bola_de_neve(df=None) -> list:
         if preco <= 0 or div_por_cota <= 0:
             continue
 
-        cotas_atuais      = int(dados.get('cotas_atuais') or 0)
-        cotas_necessarias = preco / div_por_cota
-        progresso_pct     = min(round((cotas_atuais / cotas_necessarias) * 100, 1), 100.0)
-        faltam_cotas      = max(round(cotas_necessarias - cotas_atuais), 0)
-        faltam_reais      = round(faltam_cotas * preco, 2)
+        cotas_atuais = int(dados.get('cotas_atuais') or 0)
+
+        # Base: cotas necessárias para autofinanciar 1 cota/mês (nível "1x")
+        cotas_base = preco / div_por_cota
+
+        nivel_idx, fator_atual, fator_proximo = _nivel_atual(cotas_atuais, cotas_base)
+
+        # Meta do próximo nível
+        cotas_necessarias_proximo = cotas_base * fator_proximo
+
+        # Progresso dentro do nível atual em direção ao próximo
+        no_nivel_maximo = (nivel_idx == len(NIVEIS) - 1)
+        if no_nivel_maximo:
+            progresso_pct = 100.0
+            faltam_cotas  = 0
+            faltam_reais  = 0.0
+        else:
+            progresso_pct = min(round((cotas_atuais / cotas_necessarias_proximo) * 100, 1), 100.0)
+            faltam_cotas  = max(round(cotas_necessarias_proximo - cotas_atuais), 0)
+            faltam_reais  = round(faltam_cotas * preco, 2)
+
+        # Rótulo do nível — ex: "10x" significa autofinancia 10 cotas/mês
+        label_nivel_atual   = f"{fator_atual:g}x"
+        label_nivel_proximo = f"{fator_proximo:g}x"
 
         resultado.append({
             "ticker":             ticker,
             "preco":              round(preco, 2),
             "div_por_cota":       round(div_por_cota, 4),
             "cotas_atuais":       cotas_atuais,
-            "cotas_necessarias":  round(cotas_necessarias, 1),
+            "cotas_base":         round(cotas_base, 1),
+            "nivel_atual":        label_nivel_atual,
+            "nivel_proximo":      label_nivel_proximo,
+            "cotas_necessarias":  round(cotas_necessarias_proximo, 1),
             "progresso_pct":      progresso_pct,
             "faltam_cotas":       faltam_cotas,
             "faltam_reais":       faltam_reais,
+            "nivel_maximo":       no_nivel_maximo,
             "valor_investido":    float(dados.get('valor_comprado') or 0),
         })
 

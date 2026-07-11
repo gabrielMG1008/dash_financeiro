@@ -15,11 +15,11 @@ export async function fetchObjetivos() {
   return res.json();
 }
 
-export async function criarObjetivo(nome, custo, painel) {
+export async function criarObjetivo(nome, custo, painel, moeda = 'BRL') {
   const res = await fetch(`${API}/metas/objetivos`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ nome, custo, painel })
+    body: JSON.stringify({ nome, custo, painel, moeda })
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();

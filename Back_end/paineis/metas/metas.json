@@ -1,13 +1,204 @@
 {
   "objetivos": [
     {
-      "id": "25693f94",
+      "id": "bd9264fb",
       "nome": "Criar perfil de vendas para impressões 3D",
       "custo": 0.01,
       "painel": "negocios",
+      "moeda": "BRL",
+      "em_foco": true,
+      "concluido": false,
+      "data_conclusao": null
+    },
+    {
+      "id": "b07fbb94",
+      "nome": "concluir a primeira fase da bola de neve (MXRF11)",
+      "custo": 9.97,
+      "painel": "investimentos",
+      "moeda": "BRL",
       "em_foco": false,
       "concluido": false,
-      "data_conclusao": "2026-07-11"
+      "data_conclusao": null
+    },
+    {
+      "id": "9c95762a",
+      "nome": "Investir em algum ETF americano",
+      "custo": 25.0,
+      "painel": "investimentos",
+      "moeda": "USD",
+      "em_foco": false,
+      "concluido": false,
+      "data_conclusao": null
+    },
+    {
+      "id": "9cc83357",
+      "nome": "Investir em algum ETF europeu",
+      "custo": 25.0,
+      "painel": "investimentos",
+      "moeda": "EUR",
+      "em_foco": false,
+      "concluido": false,
+      "data_conclusao": null
+    },
+    {
+      "id": "708c2aa3",
+      "nome": "Concluir Reserva de emergência",
+      "custo": 6000.0,
+      "painel": "investimentos",
+      "moeda": "BRL",
+      "em_foco": false,
+      "concluido": false,
+      "data_conclusao": null
+    },
+    {
+      "id": "9a277521",
+      "nome": "Comprar maquina de impressora 3D Bambu Lab A1",
+      "custo": 5500.0,
+      "painel": "negocios",
+      "moeda": "BRL",
+      "em_foco": false,
+      "concluido": false,
+      "data_conclusao": null
+    },
+    {
+      "id": "2993d381",
+      "nome": "correr de kart",
+      "custo": 220.0,
+      "painel": "pessoal",
+      "moeda": "BRL",
+      "em_foco": false,
+      "concluido": false,
+      "data_conclusao": null
+    },
+    {
+      "id": "91a5006a",
+      "nome": "pular de paraqudas",
+      "custo": 900.0,
+      "painel": "pessoal",
+      "moeda": "BRL",
+      "em_foco": false,
+      "concluido": false,
+      "data_conclusao": null
+    },
+    {
+      "id": "24582384",
+      "nome": "concluir curso de marcenaria (total pode chegar a 3000)",
+      "custo": 3000.0,
+      "painel": "pessoal",
+      "moeda": "BRL",
+      "em_foco": false,
+      "concluido": false,
+      "data_conclusao": null
+    },
+    {
+      "id": "37a40a10",
+      "nome": "CNH AB",
+      "custo": 5000.0,
+      "painel": "pessoal",
+      "moeda": "BRL",
+      "em_foco": false,
+      "concluido": false,
+      "data_conclusao": null
+    },
+    {
+      "id": "bee3646c",
+      "nome": "aparelho dental (total pode chegar a 10000)",
+      "custo": 10000.0,
+      "painel": "pessoal",
+      "moeda": "BRL",
+      "em_foco": false,
+      "concluido": false,
+      "data_conclusao": null
+    },
+    {
+      "id": "5b4e3910",
+      "nome": "câmera fotográfica",
+      "custo": 7000.0,
+      "painel": "pessoal",
+      "moeda": "BRL",
+      "em_foco": false,
+      "concluido": false,
+      "data_conclusao": null
+    },
+    {
+      "id": "4d6ec865",
+      "nome": "Violino",
+      "custo": 1500.0,
+      "painel": "pessoal",
+      "moeda": "BRL",
+      "em_foco": false,
+      "concluido": false,
+      "data_conclusao": null
+    },
+    {
+      "id": "e092a172",
+      "nome": "casa (ESPANHA)",
+      "custo": 300000.0,
+      "painel": "pessoal",
+      "moeda": "EUR",
+      "em_foco": false,
+      "concluido": false,
+      "data_conclusao": null
+    },
+    {
+      "id": "52949c59",
+      "nome": "carro (ESPANHA)",
+      "custo": 1000000.0,
+      "painel": "pessoal",
+      "moeda": "EUR",
+      "em_foco": false,
+      "concluido": false,
+      "data_conclusao": null
+    },
+    {
+      "id": "5803c28a",
+      "nome": "moto (ESPANHA)",
+      "custo": 27000.0,
+      "painel": "pessoal",
+      "moeda": "EUR",
+      "em_foco": false,
+      "concluido": false,
+      "data_conclusao": null
+    },
+    {
+      "id": "88507fae",
+      "nome": "guitarra (les paul)",
+      "custo": 450.0,
+      "painel": "pessoal",
+      "moeda": "EUR",
+      "em_foco": false,
+      "concluido": false,
+      "data_conclusao": null
+    },
+    {
+      "id": "78657966",
+      "nome": "guitarra semi-acustica (FALCON)",
+      "custo": 600.0,
+      "painel": "pessoal",
+      "moeda": "EUR",
+      "em_foco": false,
+      "concluido": false,
+      "data_conclusao": null
+    },
+    {
+      "id": "3a6eb2f2",
+      "nome": "Formula 1",
+      "custo": 1.8,
+      "painel": "pessoal",
+      "moeda": "EUR",
+      "em_foco": false,
+      "concluido": false,
+      "data_conclusao": null
+    },
+    {
+      "id": "47a66407",
+      "nome": "pesquisar todas as documentações para ir a Espanha",
+      "custo": 0.01,
+      "painel": "pessoal",
+      "moeda": "BRL",
+      "em_foco": false,
+      "concluido": false,
+      "data_conclusao": null
     }
   ]
 }

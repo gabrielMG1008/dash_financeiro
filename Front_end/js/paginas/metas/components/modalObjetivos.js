@@ -15,7 +15,9 @@ import { carregarCarrosselEmblemas } from './carrosselEmblemas.js';
 
 let painelAtual = null;
 
-const fmtBRL = v => 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const SIMBOLOS = { BRL: 'R$', USD: '$', EUR: '€' };
+const fmtMoeda = (v, moeda = 'BRL') =>
+  `${SIMBOLOS[moeda] ?? 'R$'} ${Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export async function abrirModalObjetivos(painel) {
   painelAtual = painel;
@@ -48,7 +50,8 @@ async function renderizarLista() {
       <tr>
         <td style="padding:10px 8px;">
           <strong style="color:var(--text)">${o.nome}</strong>
-          <div style="font-size:10px;color:var(--text-dim);">${fmtBRL(o.custo)} · falta ${fmtBRL(o.falta)}</div>
+          <span style="background:var(--bg-card2);color:var(--text-muted);font-size:9px;padding:2px 6px;border-radius:4px;margin-left:6px;">${o.moeda ?? 'BRL'}</span>
+          <div style="font-size:10px;color:var(--text-dim);">${fmtMoeda(o.custo, o.moeda)} · falta ${fmtMoeda(o.falta, o.moeda)}</div>
         </td>
         <td style="padding:10px 8px;text-align:center;">
           <span style="color:${o.progresso_pct >= 75 ? 'var(--positive)' : o.progresso_pct >= 40 ? 'var(--accent)' : 'var(--warn)'};font-weight:600;">
@@ -98,8 +101,14 @@ async function renderizarLista() {
         <div style="display:flex;gap:8px;">
           <input id="novoObjetivoNome" type="text" placeholder="Nome do objetivo"
             style="flex:2;background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:12px;">
-          <input id="novoObjetivoCusto" type="number" placeholder="Custo (R$)" step="0.01"
+          <input id="novoObjetivoCusto" type="number" placeholder="Custo" step="0.01"
             style="flex:1;background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:12px;">
+          <select id="novoObjetivoMoeda"
+            style="background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:12px;">
+            <option value="BRL">R$ BRL</option>
+            <option value="USD">$ USD</option>
+            <option value="EUR">€ EUR</option>
+          </select>
           <button onclick="window.metasCriarObjetivo()"
             style="background:var(--accent);color:#0e0e10;border:none;border-radius:8px;padding:8px 16px;font-size:12px;font-weight:600;cursor:pointer;">
             ✏️ Criar
@@ -117,13 +126,14 @@ async function renderizarLista() {
 export async function metasCriarObjetivo() {
   const nome  = document.getElementById('novoObjetivoNome').value.trim();
   const custo = parseFloat(document.getElementById('novoObjetivoCusto').value);
+  const moeda = document.getElementById('novoObjetivoMoeda').value;
 
   if (!nome || !custo || custo <= 0) {
     alert('Preencha nome e custo válidos.');
     return;
   }
 
-  await criarObjetivo(nome, custo, painelAtual);
+  await criarObjetivo(nome, custo, painelAtual, moeda);
   await renderizarLista();
   await atualizarTudo();
 }

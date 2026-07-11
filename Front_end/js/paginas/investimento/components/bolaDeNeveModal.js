@@ -45,8 +45,13 @@ export async function carregarBolaDeNeveAside() {
 }
 
 // ── Modal: tabela completa de bola de neve ───────────────
+// ═══════════════════════════════════════════
+//  SUBSTITUA a função abrirModalBolaDeNeve() inteira
+//  pelo código abaixo, para exibir os níveis
+//  (0.1x → 1x → 10x → 100x → 1000x → 10000x)
+// ═══════════════════════════════════════════
+
 export async function abrirModalBolaDeNeve() {
-  // Limpa qualquer modal anterior
   const containerAnterior = document.getElementById('invest-modal-conteudo');
   if (containerAnterior) containerAnterior.remove();
 
@@ -74,9 +79,21 @@ export async function abrirModalBolaDeNeve() {
     const linhas = dados.map(d => {
       const pct = d.progresso_pct;
       const cor = pct >= 75 ? 'var(--positive)' : pct >= 40 ? 'var(--accent)' : 'var(--warn)';
+
+      // Selo do nível atual — badge dourado quando atingiu ao menos 1x
+      const nivelBadge = d.nivel_atual !== '0.1x'
+        ? `<span style="background:var(--accent2);color:#fff;font-size:9px;padding:2px 6px;border-radius:4px;margin-left:6px;">✓ ${d.nivel_atual}</span>`
+        : '';
+
+      const metaLabel = d.nivel_maximo
+        ? `<span style="color:var(--positive);font-weight:600;">🏆 Nível máximo</span>`
+        : `Meta: <strong style="color:var(--text);">${d.nivel_proximo}</strong>`;
+
       return `
         <tr>
-          <td><strong style="color:var(--accent)">${d.ticker}</strong></td>
+          <td>
+            <strong style="color:var(--accent)">${d.ticker}</strong>${nivelBadge}
+          </td>
           <td>${fmtBRL(d.preco)}</td>
           <td style="color:var(--warn)">R$ ${Number(d.div_por_cota).toFixed(4)}</td>
           <td>${d.cotas_atuais}</td>
@@ -88,6 +105,7 @@ export async function abrirModalBolaDeNeve() {
               </div>
               <span style="color:${cor};font-size:11px;font-weight:600;min-width:36px;">${pct}%</span>
             </div>
+            <div style="font-size:10px;color:var(--text-dim);margin-top:3px;">${metaLabel}</div>
           </td>
           <td style="color:var(--text-muted)">${d.faltam_cotas} cotas</td>
           <td style="color:var(--negative)">${fmtBRL(d.faltam_reais)}</td>
@@ -103,8 +121,8 @@ export async function abrirModalBolaDeNeve() {
               <th style="padding:10px 8px;text-align:left;">Preço cota</th>
               <th style="padding:10px 8px;text-align:left;">Div/cota</th>
               <th style="padding:10px 8px;text-align:left;">Cotas atuais</th>
-              <th style="padding:10px 8px;text-align:left;">Cotas p/ pagar</th>
-              <th style="padding:10px 8px;text-align:left;min-width:160px;">Progresso</th>
+              <th style="padding:10px 8px;text-align:left;">Cotas p/ próximo nível</th>
+              <th style="padding:10px 8px;text-align:left;min-width:180px;">Progresso</th>
               <th style="padding:10px 8px;text-align:left;">Faltam</th>
               <th style="padding:10px 8px;text-align:left;">Valor faltante</th>
             </tr>
@@ -113,8 +131,8 @@ export async function abrirModalBolaDeNeve() {
         </table>
         <div style="margin-top:12px;padding:10px;background:var(--bg-card2);border-radius:8px;font-size:11px;color:var(--text-muted);">
           💡 <strong style="color:var(--text);">Como funciona:</strong>
-          Cotas p/ pagar = Preço ÷ Dividendo por cota.
-          Quando você atingir esse número, os dividendos mensais pagarão 1 nova cota automaticamente.
+          Ao atingir a meta de autofinanciar 1 cota/mês (nível 1x), a meta sobe automaticamente
+          para 10x, depois 100x, 1000x e 10000x — cada nível multiplica a meta anterior por 10.
         </div>
       </div>`;
 

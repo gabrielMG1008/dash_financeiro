@@ -48,7 +48,6 @@ def listar():
 # ── POST /metas/objetivos ────────────────────────────────
 @bp.route("/objetivos", methods=["POST"])
 def criar():
-    """Cria um novo objetivo. Body: { nome, custo, painel }"""
     dados = request.get_json()
     if not dados or not dados.get("nome") or not dados.get("custo"):
         return jsonify({"erro": "nome e custo são obrigatórios"}), 400
@@ -57,6 +56,7 @@ def criar():
         nome   = dados["nome"],
         custo  = float(dados["custo"]),
         painel = dados.get("painel", "pessoal"),
+        moeda  = dados.get("moeda", "BRL"),   # ← novo
     )
     repo.criar(objetivo)
     return jsonify(objetivo.to_dict()), 201
