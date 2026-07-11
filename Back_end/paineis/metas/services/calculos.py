@@ -6,9 +6,6 @@ from Back_end.paineis.metas.repository import listar
 
 
 def progresso_objetivo(objetivo: Objetivo, saldo_atual: float) -> dict:
-    """
-    Calcula o progresso de um objetivo com base no saldo atual.
-    """
     if objetivo.concluido:
         return {
             **objetivo.to_dict(),
@@ -16,15 +13,19 @@ def progresso_objetivo(objetivo: Objetivo, saldo_atual: float) -> dict:
             "falta":         0.0,
         }
 
-    pct   = min(round((saldo_atual / objetivo.custo) * 100, 1), 100.0) if objetivo.custo > 0 else 0.0
+    if objetivo.custo > 0:
+        pct = (saldo_atual / objetivo.custo) * 100
+        pct = max(0.0, min(pct, 100.0))  # ← trava entre 0% e 100%
+    else:
+        pct = 0.0
+
     falta = round(max(objetivo.custo - saldo_atual, 0), 2)
 
     return {
         **objetivo.to_dict(),
-        "progresso_pct": pct,
+        "progresso_pct": round(pct, 1),
         "falta":         falta,
     }
-
 
 def resumo_metas(saldo_atual: float) -> dict:
     objetivos  = listar()
@@ -35,8 +36,11 @@ def resumo_metas(saldo_atual: float) -> dict:
 
     # Global = total investido (saldo) / total necessário (soma dos custos)
     custo_total = sum(o.custo for o in ativos)
-    global_pct = round((saldo_atual / custo_total) * 100, 1) if custo_total > 0 else 0.0
-    global_pct = min(global_pct, 100.0)
+    if custo_total > 0:
+        global_pct = (saldo_atual / custo_total) * 100
+        global_pct = max(0.0, min(round(global_pct, 1), 100.0))
+    else:
+        global_pct = 0.0
 
     paineis = {}
     for p in lista_progresso:
@@ -47,7 +51,7 @@ def resumo_metas(saldo_atual: float) -> dict:
 
     # Progresso por painel = mesmo saldo / soma dos custos daquele painel
     progresso_por_painel = {
-        painel: round(min((saldo_atual / dados["custo"]) * 100, 100.0), 1) if dados["custo"] > 0 else 0.0
+        painel: max(0.0, min(round((saldo_atual / dados["custo"]) * 100, 1), 100.0)) if dados["custo"] > 0 else 0.0
         for painel, dados in paineis.items()
     }
 
