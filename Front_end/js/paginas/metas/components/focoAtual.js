@@ -1,52 +1,46 @@
 // ═══════════════════════════════════════════
-//  COMPONENT — BARRAS DE PROGRESSO (Metas)
-//  Lado esquerdo: Global + Investimento + Negócios + Pessoal
+//  COMPONENT — FOCO ATUAL (Metas)
+//  Lado direito: objetivo em foco + botões olho
 // ═══════════════════════════════════════════
 import { fetchResumoMetas } from '../services/metasServices.js';
 
-const ICONES = {
-  investimentos: '📈',
-  negocios:      '🏪',
-  pessoal:       '🪖',
-};
-
-const LABELS = {
-  investimentos: 'Investimento',
-  negocios:      'Negócios',
-  pessoal:       'Pessoal',
-};
-
-export async function carregarBarrasProgresso() {
-  const container = document.getElementById('metas-barras');
+export async function carregarFocoAtual() {
+  const container = document.getElementById('metas-foco');
   if (!container) return;
-
-  container.innerHTML = '<div class="loading"><span class="spinner"></span>carregando…</div>';
 
   try {
     const dados = await fetchResumoMetas();
-    const { global_pct, progresso_por_painel } = dados;
+    const foco  = dados.em_foco;
 
-    const barraHtml = (label, pct, icone) => `
-      <div style="background:var(--bg-card2);border-radius:12px;padding:14px;margin-bottom:10px;">
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-          <span style="font-size:18px;">${icone}</span>
-          <span style="font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">${label}</span>
-          <span style="margin-left:auto;font-size:14px;font-weight:600;color:var(--accent);">${pct}%</span>
+    container.innerHTML = `
+      <div style="border:1px solid var(--border);border-radius:16px;padding:16px;text-align:center;margin-bottom:16px;">
+        <div style="font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">
+          Objetivo com maior foco
         </div>
-        <div style="background:var(--bg-card);border-radius:4px;height:6px;overflow:hidden;">
-          <div style="width:${pct}%;height:100%;background:var(--accent);border-radius:4px;transition:width 0.8s ease;"></div>
+        <div style="font-size:16px;font-weight:600;color:var(--text);">
+          ${foco ? foco.nome : 'Nenhum objetivo em foco'}
         </div>
+        ${foco ? `<div style="font-size:11px;color:var(--accent);margin-top:4px;">${foco.progresso_pct}% concluído</div>` : ''}
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        ${botaoPainel('investimentos', 'Investimento')}
+        ${botaoPainel('negocios', 'Negócios')}
+        ${botaoPainel('pessoal', 'Pessoal')}
       </div>`;
-
-    let html = barraHtml('Global', global_pct, '🌐');
-
-    for (const [painel, pct] of Object.entries(progresso_por_painel)) {
-      html += barraHtml(LABELS[painel] ?? painel, pct, ICONES[painel] ?? '📌');
-    }
-
-    container.innerHTML = html;
 
   } catch (e) {
     container.innerHTML = `<div class="error-state">Erro: ${e.message}</div>`;
   }
+}
+
+function botaoPainel(painel, label) {
+  return `
+    <button
+      onclick="window.abrirModalObjetivos('${painel}')"
+      class="right-btn"
+      style="display:flex;align-items:center;gap:10px;justify-content:flex-start;">
+      <span style="font-size:16px;">🚩</span>
+      <span>focado em: <strong>${label}</strong></span>
+    </button>`;
 }
