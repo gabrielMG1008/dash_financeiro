@@ -1,3 +1,13 @@
 {
-  "objetivos": []
+  "objetivos": [
+    {
+      "id": "25693f94",
+      "nome": "Criar perfil de vendas para impressões 3D",
+      "custo": 0.01,
+      "painel": "negocios",
+      "em_foco": false,
+      "concluido": false,
+      "data_conclusao": "2026-07-11"
+    }
+  ]
 }

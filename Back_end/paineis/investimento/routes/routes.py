@@ -13,7 +13,7 @@ from Back_end.paineis.investimento.routes.investimento.carteira_service import (
     proventos_esperados
 )
 from Back_end.paineis.investimento.routes.investimento.reservaEmergencia import reserva_emergencia as _reserva_emergencia
-
+from Back_end.paineis.investimento.services.tendencia_service import prever_patrimonio as _prever_patrimonio
 
 bp = Blueprint("investimentos", __name__)
 
@@ -126,5 +126,23 @@ def bola_de_neve():
 def reserva_emergencia_route():
     try:
         return jsonify(_reserva_emergencia(df))
+    except Exception as e:
+        return jsonify({"erro": str(e)}), 500
+    
+@bp.route("/tendencia")
+def tendencia():
+    """Previsão de patrimônio para os próximos 3 meses (regressão linear + IPCA)."""
+    try:
+        df_mensal = (
+            df.groupby("mes_ref")
+            .agg({"Valor": "sum"})
+            .reset_index()
+            .sort_index()
+        )
+        df_mensal["saldo_acumulado"] = df_mensal["Valor"].cumsum()
+        historico = df_mensal["saldo_acumulado"].tolist()
+
+        resultado = _prever_patrimonio(historico, meses_futuro=3)
+        return jsonify(resultado)
     except Exception as e:
         return jsonify({"erro": str(e)}), 500
