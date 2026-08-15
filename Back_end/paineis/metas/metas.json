@@ -17,8 +17,8 @@
       "painel": "investimentos",
       "moeda": "BRL",
       "em_foco": false,
-      "concluido": false,
-      "data_conclusao": null
+      "concluido": true,
+      "data_conclusao": "2026-08-10"
     },
     {
       "id": "9c95762a",
@@ -57,8 +57,8 @@
       "painel": "negocios",
       "moeda": "BRL",
       "em_foco": false,
-      "concluido": false,
-      "data_conclusao": null
+      "concluido": true,
+      "data_conclusao": "2026-08-10"
     },
     {
       "id": "2993d381",
