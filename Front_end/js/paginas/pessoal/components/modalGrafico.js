@@ -192,6 +192,50 @@ export async function mostrarGrafico(tipo) {
       }
     });
   }
+
+  // ── Fatura — histórico mensal de gastos no cartão ──
+  if (tipo === 'fatura') {
+    titulo.innerText = 'Histórico de Faturas';
+
+    let dadosFatura = [];
+    try {
+      const res = await fetch(`${API}/financeiro/fatura/historico`);
+      dadosFatura = await res.json();
+    } catch (e) {
+      console.warn('Erro ao buscar fatura:', e);
+    }
+
+    const labelsFatura  = dadosFatura.map(d => d.mes_ref);
+    const valoresFatura = dadosFatura.map(d => d.total_gasto);
+
+    state.graficoAtual = new Chart(canvas, {
+      type: 'line',
+      data: {
+        labels: labelsFatura,
+        datasets: [{
+          label: 'Gasto na fatura',
+          data: valoresFatura,
+          borderColor: '#f472b6',
+          backgroundColor: 'rgba(244,114,182,0.08)',
+          borderWidth: 2,
+          pointRadius: 3,
+          pointBackgroundColor: '#f472b6',
+          fill: true,
+          tension: 0.35
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: tooltipComum
+        },
+        scales: scalesComuns
+      }
+    });
+  }
 }
 
 export function fecharModal() {

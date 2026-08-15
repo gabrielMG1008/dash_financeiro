@@ -8,6 +8,7 @@ from Back_end.treatment.treatment import preparar_base_financeira
 from Back_end.paineis.pessoal.services.calculos import *
 from Back_end.paineis.investimento.routes.routes import bp as investimentos_bp
 from Back_end.paineis.metas.routes import bp as metas_bp
+from Back_end.data.faturas import historico_gastos_fatura, projecao_gastos_futuros
 
 # ── Caminhos ──────────────────────────────────────────────
 BASE_DIR     = os.path.dirname(os.path.abspath(__file__))
@@ -149,6 +150,33 @@ def analise():
         "reserva_seguranca":      reserva_seguranca(df),
         "crescimento_patrimonio": crescimento_patrimonio(df)
     })
+
+
+@app.route("/financeiro/fatura/historico")
+def fatura_historico():
+    """Histórico mensal de gastos na fatura do cartão."""
+    try:
+        return jsonify(historico_gastos_fatura())
+    except Exception as e:
+        return jsonify({"erro": str(e)}), 500
+
+
+@app.route("/financeiro/fatura/projecao")
+def fatura_projecao():
+    """
+    Projeção de gastos futuros com base nas faturas
+    já baixadas (inclui parcelas futuras conhecidas).
+    """
+    mes = request.args.get("mes")
+    if not mes:
+        from datetime import date
+        mes = date.today().strftime("%Y-%m")
+ 
+    try:
+        return jsonify(projecao_gastos_futuros(mes))
+    except Exception as e:
+        return jsonify({"erro": str(e)}), 500
+
 
 app.register_blueprint(metas_bp, url_prefix="/metas")
 
