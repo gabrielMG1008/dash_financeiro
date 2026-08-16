@@ -6,6 +6,7 @@
 # ═══════════════════════════════════════════
 import pandas as pd
 from Back_end.paineis.pessoal.services.calculos import custo_vida
+from Back_end.data.tesouro_service import resumo_atual as _resumo_tesouro
 
 
 KEYWORDS_TESOURO = ['aplicação - tesouro', 'aplicacao - tesouro', 'tesouro selic',
@@ -19,12 +20,13 @@ def _col_descricao(df: pd.DataFrame) -> str:
     return cols[0] if cols else 'Descrição'
 
 
-def investido_tesouro(df: pd.DataFrame) -> float:
-    """Soma total aplicado em Tesouro Direto."""
-    col  = _col_descricao(df)
-    mask = df[col].str.lower().str.contains('|'.join(KEYWORDS_TESOURO), na=False)
-    # Só saídas (valores negativos = aplicações)
-    return float(df[mask & (df['Valor'] < 0)]['Valor'].abs().sum())
+def investido_tesouro(df: pd.DataFrame = None) -> float:
+    """
+    Valor líquido atual investido em Tesouro Direto,
+    lido do extrato consolidado oficial (não mais estimado pelo CSV bancário).
+    """
+    resumo = _resumo_tesouro()
+    return float(resumo.get("total_liquido", 0.0))
 
 
 def investido_cdb(df: pd.DataFrame) -> float:

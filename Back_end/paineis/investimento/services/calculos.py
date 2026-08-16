@@ -3,6 +3,7 @@
 # ═══════════════════════════════════════════
 import pandas as pd
 # ── DIVIDENDOS / RENDIMENTOS ─────────────────────────────
+from Back_end.data.tesouro_service import resumo_atual as _resumo_tesouro
 from Back_end.paineis.investimento.routes.investimento.dividendos_service import (
     atribuir_dividendos,
     resumo_dividendos_por_ticker
@@ -40,7 +41,20 @@ def patrimonio_por_tipo(df):
         .rename(columns={"gastos": "total"})
     )
     resultado["total"] = resultado["total"].astype(float)
-    return resultado.to_dict(orient="records")
+    lista = resultado.to_dict(orient="records")
+
+    # Substitui a estimativa do CSV pelo valor real do extrato do Tesouro
+    tesouro_real = _resumo_tesouro().get("total_liquido", 0.0)
+    encontrou = False
+    for item in lista:
+        if item["categoria"] == "Tesouro Direto":
+            item["total"] = round(tesouro_real, 2)
+            encontrou = True
+
+    if not encontrou and tesouro_real > 0:
+        lista.append({"categoria": "Tesouro Direto", "total": round(tesouro_real, 2)})
+
+    return lista
 
 
 # ── APORTES ──────────────────────────────────────────────
