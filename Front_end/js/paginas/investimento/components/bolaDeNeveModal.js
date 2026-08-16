@@ -76,53 +76,68 @@ export async function abrirModalBolaDeNeve() {
   try {
     const dados = await fetchBolaDeNeve();
 
+    // ═══════════════════════════════════════════
+//  SUBSTITUA o bloco "const linhas = dados.map(d => { ... })"
+//  por este, dentro de abrirModalBolaDeNeve()
+// ═══════════════════════════════════════════
+
     const linhas = dados.map(d => {
       const pct = d.progresso_pct;
       const cor = pct >= 75 ? 'var(--positive)' : pct >= 40 ? 'var(--accent)' : 'var(--warn)';
 
-      // Selo do nível atual — badge dourado quando atingiu ao menos 1x
+      // Badge fica ao lado do ticker, sem empurrar layout (posição fixa)
       const nivelBadge = d.nivel_atual !== '0.1x'
-        ? `<span style="background:var(--accent2);color:#fff;font-size:9px;padding:2px 6px;border-radius:4px;margin-left:6px;">✓ ${d.nivel_atual}</span>`
+        ? `<span style="display:inline-block;background:var(--accent2);color:#fff;font-size:9px;padding:2px 5px;border-radius:4px;margin-left:4px;white-space:nowrap;">✓${d.nivel_atual}</span>`
         : '';
 
       const metaLabel = d.nivel_maximo
-        ? `<span style="color:var(--positive);font-weight:600;">🏆 Nível máximo</span>`
-        : `Meta: <strong style="color:var(--text);">${d.nivel_proximo}</strong>`;
+        ? `🏆 Máximo`
+        : `Meta ${d.nivel_proximo}`;
 
       return `
         <tr>
-          <td>
+          <td style="padding:10px 8px;white-space:nowrap;">
             <strong style="color:var(--accent)">${d.ticker}</strong>${nivelBadge}
           </td>
-          <td>${fmtBRL(d.preco)}</td>
-          <td style="color:var(--warn)">R$ ${Number(d.div_por_cota).toFixed(4)}</td>
-          <td>${d.cotas_atuais}</td>
-          <td>${d.cotas_necessarias}</td>
-          <td>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <div style="flex:1;background:var(--bg-card2);border-radius:4px;height:6px;overflow:hidden;">
+          <td style="padding:10px 8px;">${fmtBRL(d.preco)}</td>
+          <td style="padding:10px 8px;color:var(--warn)">R$ ${Number(d.div_por_cota).toFixed(4)}</td>
+          <td style="padding:10px 8px;">${d.cotas_atuais}</td>
+          <td style="padding:10px 8px;">${d.cotas_necessarias}</td>
+          <td style="padding:10px 8px;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <div style="flex:1;min-width:0;background:var(--bg-card2);border-radius:4px;height:6px;overflow:hidden;">
                 <div style="width:${pct}%;height:100%;background:${cor};border-radius:4px;"></div>
               </div>
-              <span style="color:${cor};font-size:11px;font-weight:600;min-width:36px;">${pct}%</span>
+              <span style="color:${cor};font-size:11px;font-weight:600;min-width:34px;text-align:right;flex-shrink:0;">${pct}%</span>
             </div>
-            <div style="font-size:10px;color:var(--text-dim);margin-top:3px;">${metaLabel}</div>
+            <div style="font-size:9px;color:var(--text-dim);margin-top:3px;">${metaLabel}</div>
           </td>
-          <td style="color:var(--text-muted)">${d.faltam_cotas} cotas</td>
-          <td style="color:var(--negative)">${fmtBRL(d.faltam_reais)}</td>
+          <td style="padding:10px 8px;color:var(--text-muted);white-space:nowrap;">${d.faltam_cotas} cotas</td>
+          <td style="padding:10px 8px;color:var(--negative);white-space:nowrap;">${fmtBRL(d.faltam_reais)}</td>
         </tr>`;
     }).join('');
 
     tabela.innerHTML = `
       <div style="overflow-x:auto;">
-        <table style="width:100%;border-collapse:collapse;font-size:12px;color:var(--text);">
+        <table style="width:100%;border-collapse:collapse;font-size:12px;color:var(--text);table-layout:fixed;">
+          <colgroup>
+            <col style="width:16%;">
+            <col style="width:10%;">
+            <col style="width:10%;">
+            <col style="width:10%;">
+            <col style="width:14%;">
+            <col style="width:22%;">
+            <col style="width:9%;">
+            <col style="width:9%;">
+          </colgroup>
           <thead>
             <tr style="color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:0.06em;border-bottom:1px solid var(--border);">
               <th style="padding:10px 8px;text-align:left;">Ativo</th>
               <th style="padding:10px 8px;text-align:left;">Preço cota</th>
               <th style="padding:10px 8px;text-align:left;">Div/cota</th>
               <th style="padding:10px 8px;text-align:left;">Cotas atuais</th>
-              <th style="padding:10px 8px;text-align:left;">Cotas p/ próximo nível</th>
-              <th style="padding:10px 8px;text-align:left;min-width:180px;">Progresso</th>
+              <th style="padding:10px 8px;text-align:left;">Cotas p/ próx. nível</th>
+              <th style="padding:10px 8px;text-align:left;">Progresso</th>
               <th style="padding:10px 8px;text-align:left;">Faltam</th>
               <th style="padding:10px 8px;text-align:left;">Valor faltante</th>
             </tr>
