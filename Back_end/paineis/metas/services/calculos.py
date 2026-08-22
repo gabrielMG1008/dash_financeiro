@@ -38,37 +38,38 @@ def resumo_metas(saldo_atual_brl: float) -> dict:
     ativos     = [o for o in objetivos if not o.concluido]
     concluidos = [o for o in objetivos if o.concluido]
 
-    lista_progresso = [progresso_objetivo(o, saldo_atual_brl) for o in ativos]
+    # Progresso considera TODOS (ativos + concluídos), pois concluídos = 100%
+    todos_progresso = [progresso_objetivo(o, saldo_atual_brl) for o in objetivos]
 
-    custo_total_brl = sum(
-        converter_para_brl(o.custo, o.moeda) for o in ativos
-    )
-
-    if custo_total_brl > 0:
-        global_pct = (saldo_atual_brl / custo_total_brl) * 100
-        global_pct = max(0.0, min(round(global_pct, 1), 100.0))
+    # Global ponderado por peso — não mais pelo valor monetário
+    peso_total = sum(p["peso"] for p in todos_progresso)
+    if peso_total > 0:
+        global_pct = sum(p["progresso_pct"] * p["peso"] for p in todos_progresso) / peso_total
+        global_pct = round(global_pct, 1)
     else:
         global_pct = 0.0
 
+    # Progresso por painel, também ponderado por peso
     paineis = {}
-    for o in ativos:
-        painel = o.painel
-        custo_brl = converter_para_brl(o.custo, o.moeda)
+    for p in todos_progresso:
+        painel = p["painel"]
         if painel not in paineis:
-            paineis[painel] = 0.0
-        paineis[painel] += custo_brl
+            paineis[painel] = {"soma_ponderada": 0.0, "peso_total": 0}
+        paineis[painel]["soma_ponderada"] += p["progresso_pct"] * p["peso"]
+        paineis[painel]["peso_total"]     += p["peso"]
 
     progresso_por_painel = {
-        painel: max(0.0, min(round((saldo_atual_brl / custo_brl) * 100, 1), 100.0)) if custo_brl > 0 else 0.0
-        for painel, custo_brl in paineis.items()
+        painel: round(dados["soma_ponderada"] / dados["peso_total"], 1) if dados["peso_total"] > 0 else 0.0
+        for painel, dados in paineis.items()
     }
 
-    em_foco = next((p for p in lista_progresso if p["em_foco"]), None)
+    lista_progresso_ativos = [p for p in todos_progresso if not p["concluido"]]
+    em_foco = next((p for p in lista_progresso_ativos if p["em_foco"]), None)
 
     return {
         "global_pct":           global_pct,
         "progresso_por_painel": progresso_por_painel,
         "em_foco":              em_foco,
-        "objetivos":            lista_progresso,
+        "objetivos":            lista_progresso_ativos,
         "concluidos":           [o.to_dict() for o in concluidos],
     }

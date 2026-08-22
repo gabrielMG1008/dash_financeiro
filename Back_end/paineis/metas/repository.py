@@ -54,6 +54,7 @@ def atualizar(id: str, dados: dict) -> Optional[Objetivo]:
             o.custo  = float(dados.get("custo", o.custo))
             o.painel = dados.get("painel", o.painel)
             o.moeda  = dados.get("moeda",  o.moeda)   # ← novo
+            o.peso   = int(dados.get("peso", o.peso))
             _salvar(objetivos)
             return o
     return None
