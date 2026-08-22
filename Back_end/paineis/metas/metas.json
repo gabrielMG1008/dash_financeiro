@@ -105,7 +105,7 @@
       "custo": 5000.0,
       "painel": "pessoal",
       "moeda": "BRL",
-      "peso": 5,
+      "peso": 6,
       "em_foco": false,
       "concluido": false,
       "data_conclusao": null
@@ -116,7 +116,7 @@
       "custo": 10000.0,
       "painel": "pessoal",
       "moeda": "BRL",
-      "peso": 3,
+      "peso": 4,
       "em_foco": false,
       "concluido": false,
       "data_conclusao": null
@@ -167,7 +167,7 @@
     },
     {
       "id": "5803c28a",
-      "nome": "moto (ESPANHA)",
+      "nome": "moto keeway v302 c (ESPANHA)",
       "custo": 27000.0,
       "painel": "pessoal",
       "moeda": "EUR",
