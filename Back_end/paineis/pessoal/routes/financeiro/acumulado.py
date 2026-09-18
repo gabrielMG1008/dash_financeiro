@@ -4,7 +4,7 @@ from Back_end.treatment.treatment import preparar_base_financeira
 
 router = APIRouter()
 
-PATH_DADOS = "D:\\data_NU_bank"
+PATH_DADOS = "F:\\data_NU_bank"
 
 def preparar_json(df):
     df_copy = df.copy()

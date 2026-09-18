@@ -9,7 +9,7 @@ import os
 import re
 import pandas as pd
 
-PATH_TESOURO = r"D:\Extratos\data_tesouro"
+PATH_TESOURO = r"F:\Extratos\data_tesouro"
 
 
 def _mes_ref_do_titulo(titulo_celula: str) -> str | None:

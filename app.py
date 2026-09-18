@@ -18,7 +18,7 @@ app = Flask(__name__, static_folder=None)
 CORS(app)
 
 # ── Dados ─────────────────────────────────────────────────
-PATH_DADOS = r"D:\\Extratos\\data_NU_bank"
+PATH_DADOS = r"F:\\Extratos\\data_NU_bank"
 df = dados_bancarios(PATH_DADOS)
 df = preparar_base_financeira(df)
  

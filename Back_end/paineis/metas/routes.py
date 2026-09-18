@@ -13,7 +13,7 @@ from Back_end.paineis.metas.services.calculos import resumo_metas, progresso_obj
 
 bp = Blueprint("metas", __name__)
 
-PATH_DADOS = r"D:\Extratos\data_NU_bank"
+PATH_DADOS = r"F:\Extratos\data_NU_bank"
 
 
 def _saldo() -> float:

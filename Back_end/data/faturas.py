@@ -9,7 +9,7 @@ import os
 import re
 import pandas as pd
 
-PATH_FATURAS = r"D:\Extratos\data_NU_faturas"
+PATH_FATURAS = r"F:\Extratos\data_NU_faturas"
 
 # Nome do arquivo: Nubank_YYYY-MM-DD.csv
 PADRAO_ARQUIVO = re.compile(r'(\d{4})-(\d{2})-\d{2}')

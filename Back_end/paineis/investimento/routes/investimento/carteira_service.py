@@ -6,7 +6,7 @@ import pandas as pd
 from Back_end.paineis.investimento.routes.investimento.yfinance_service import carteira_resumo, dividendos_historico
 from Back_end.data.pdf_notas import carteira_real
 
-PATH_NOTAS = r"D:\Extratos\data_NU_Invest"
+PATH_NOTAS = r"F:\\Extratos\\data_NU_Invest"
 
 
 def cotas_por_ativo(df: pd.DataFrame = None) -> dict:

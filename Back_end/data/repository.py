@@ -108,7 +108,7 @@ def completar_meses(df, inicio="2023-01-01"):
 
 # BLOCO DE TESTE
 if __name__ == "__main__":
-    pasta = "D:\\Extratos\\data_NU_bank"
+    pasta = "F:\\Extratos\\data_NU_bank"
 
     df_final = dados_bancarios(pasta)
 

@@ -17,7 +17,7 @@ from Back_end.paineis.investimento.services.tendencia_service import prever_patr
 
 bp = Blueprint("investimentos", __name__)
 
-PATH_DADOS = r"D:\\Extratos\\data_NU_bank"
+PATH_DADOS = r"F:\\Extratos\\data_NU_bank"
 df = dados_bancarios(PATH_DADOS)
 df = preparar_base_financeira(df)
 

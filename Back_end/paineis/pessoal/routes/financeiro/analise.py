@@ -6,7 +6,7 @@ from Back_end.paineis.pessoal.services.calculos import *
 
 router = APIRouter()
 
-PATH_DADOS = "D:\\data_NU_bank"
+PATH_DADOS = "F:\\data_NU_bank"
 
 @router.get("/analise")
 def analise(mes: str):
