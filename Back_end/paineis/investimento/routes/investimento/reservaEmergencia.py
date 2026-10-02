@@ -3,10 +3,16 @@
 #  Calcula quanto foi investido em renda fixa
 #  (CDB + Tesouro) e o progresso em relação
 #  à meta de 6 meses de custo de vida.
+#
+#  Prioriza o Extrato de Custódia (PDF oficial)
+#  quando disponível; usa fontes antigas (CSV
+#  bancário, extrato XLSX do Tesouro) como
+#  fallback para categorias não presentes no PDF.
 # ═══════════════════════════════════════════
 import pandas as pd
 from Back_end.paineis.pessoal.services.calculos import custo_vida
-from Back_end.data.tesouro_service import resumo_atual as _resumo_tesouro
+from Back_end.data.tesouro_service import resumo_atual as _resumo_tesouro_xlsx
+from Back_end.data.custodia_service import saldo_por_tipo as _saldo_custodia
 
 
 KEYWORDS_TESOURO = ['aplicação - tesouro', 'aplicacao - tesouro', 'tesouro selic',
@@ -20,17 +26,43 @@ def _col_descricao(df: pd.DataFrame) -> str:
     return cols[0] if cols else 'Descrição'
 
 
-def investido_tesouro(df: pd.DataFrame = None) -> float:
+def investido_tesouro(df: pd.DataFrame) -> float:
     """
-    Valor líquido atual investido em Tesouro Direto,
-    lido do extrato consolidado oficial (não mais estimado pelo CSV bancário).
+    Valor líquido investido em Tesouro Direto.
+    Ordem de prioridade:
+      1. Extrato de Custódia (PDF) — mais atual e oficial
+      2. Extrato consolidado XLSX do Tesouro Direto
+      3. CSV bancário (estimativa menos precisa)
     """
-    resumo = _resumo_tesouro()
-    return float(resumo.get("total_liquido", 0.0))
+    valor_custodia = _saldo_custodia('Tesouro Direto')
+    if valor_custodia is not None:
+        return valor_custodia
+
+    valor_xlsx = _resumo_tesouro_xlsx().get("total_liquido", 0.0)
+    if valor_xlsx > 0:
+        return valor_xlsx
+
+    # Fallback final: estimativa pelo CSV bancário
+    col  = _col_descricao(df)
+    mask = df[col].str.lower().str.contains('|'.join(KEYWORDS_TESOURO), na=False)
+    return float(df[mask & (df['Valor'] < 0)]['Valor'].abs().sum())
 
 
 def investido_cdb(df: pd.DataFrame) -> float:
-    """Soma total aplicado em CDB."""
+    """
+    Valor investido em CDB/RDB.
+    Ordem de prioridade:
+      1. Extrato de Custódia (PDF) — categoria "Renda Fixa" ou "RDB"
+      2. CSV bancário (estimativa)
+    """
+    valor_custodia = _saldo_custodia('Renda Fixa')
+    if valor_custodia is None:
+        valor_custodia = _saldo_custodia('RDB')
+
+    if valor_custodia is not None:
+        return valor_custodia
+
+    # Fallback: estimativa pelo CSV bancário
     col  = _col_descricao(df)
     mask = df[col].str.lower().str.contains('|'.join(KEYWORDS_CDB), na=False)
     return float(df[mask & (df['Valor'] < 0)]['Valor'].abs().sum())

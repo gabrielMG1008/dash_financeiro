@@ -1,17 +1,6 @@
 {
   "objetivos": [
     {
-      "id": "bd9264fb",
-      "nome": "Criar perfil de vendas para impressões 3D",
-      "custo": 0.01,
-      "painel": "negocios",
-      "moeda": "BRL",
-      "peso": 1,
-      "em_foco": true,
-      "concluido": false,
-      "data_conclusao": null
-    },
-    {
       "id": "b07fbb94",
       "nome": "concluir a primeira fase da bola de neve (MXRF11)",
       "custo": 9.97,
@@ -84,7 +73,7 @@
       "painel": "pessoal",
       "moeda": "BRL",
       "peso": 2,
-      "em_foco": false,
+      "em_foco": true,
       "concluido": false,
       "data_conclusao": null
     },
@@ -201,7 +190,7 @@
     {
       "id": "3a6eb2f2",
       "nome": "Formula 1",
-      "custo": 1.8,
+      "custo": 1800.0,
       "painel": "pessoal",
       "moeda": "EUR",
       "peso": 1,
