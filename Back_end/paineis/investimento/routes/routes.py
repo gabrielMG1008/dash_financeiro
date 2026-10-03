@@ -14,6 +14,7 @@ from Back_end.paineis.investimento.routes.investimento.carteira_service import (
 )
 from Back_end.paineis.investimento.routes.investimento.reservaEmergencia import reserva_emergencia as _reserva_emergencia
 from Back_end.paineis.investimento.services.tendencia_service import prever_patrimonio as _prever_patrimonio
+from Back_end.paineis.investimento.routes.investimento.desempenho_service import desempenho_por_ativo as _desempenho_por_ativo
 
 bp = Blueprint("investimentos", __name__)
 
@@ -58,6 +59,14 @@ def ativos():
     cotas = cotas_por_ativo(df)
     return jsonify(list(cotas.values()))
 
+
+@bp.route("/desempenho")
+def desempenho():
+    """TWR e XIRR por ativo — desempenho real vs desempenho do dinheiro."""
+    try:
+        return jsonify(_desempenho_por_ativo())
+    except Exception as e:
+        return jsonify({"erro": str(e)}), 500
 
 @bp.route("/historico")
 def historico():

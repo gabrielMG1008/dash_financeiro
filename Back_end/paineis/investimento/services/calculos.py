@@ -8,7 +8,7 @@ from Back_end.paineis.investimento.routes.investimento.dividendos_service import
     atribuir_dividendos,
     resumo_dividendos_por_ticker
 )
-
+from Back_end.data.custodia_service import extrato_mais_recente
 
 CATEGORIAS_INVESTIMENTO = {"FII", "Ações", "Tesouro Direto"}
 
@@ -31,30 +31,20 @@ def patrimonio_total(df):
     return float(inv["gastos"].sum())
 
 
-def patrimonio_por_tipo(df):
-    """Patrimônio investido agrupado por categoria."""
-    inv = _df_investimentos(df)
-    resultado = (
-        inv.groupby("categoria")["gastos"]
-        .sum()
-        .reset_index()
-        .rename(columns={"gastos": "total"})
-    )
-    resultado["total"] = resultado["total"].astype(float)
-    lista = resultado.to_dict(orient="records")
-
-    # Substitui a estimativa do CSV pelo valor real do extrato do Tesouro
-    tesouro_real = _resumo_tesouro().get("total_liquido", 0.0)
-    encontrou = False
-    for item in lista:
-        if item["categoria"] == "Tesouro Direto":
-            item["total"] = round(tesouro_real, 2)
-            encontrou = True
-
-    if not encontrou and tesouro_real > 0:
-        lista.append({"categoria": "Tesouro Direto", "total": round(tesouro_real, 2)})
-
-    return lista
+def patrimonio_por_tipo(df=None):
+    """
+    Distribuição do patrimônio por tipo de investimento,
+    lida exclusivamente do Extrato de Custódia (fonte oficial).
+    Retorna lista vazia se nenhum extrato foi carregado ainda.
+    """
+    extrato = extrato_mais_recente()
+    if not extrato:
+        return []
+ 
+    return [
+        {"categoria": item["tipo"], "total": round(item["saldo_liquido"], 2)}
+        for item in extrato["resumo"]
+    ]
 
 
 # ── APORTES ──────────────────────────────────────────────
