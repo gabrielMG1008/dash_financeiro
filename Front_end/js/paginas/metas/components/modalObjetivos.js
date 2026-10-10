@@ -1,6 +1,7 @@
 // ═══════════════════════════════════════════
 //  COMPONENT — MODAL DE OBJETIVOS (Metas)
-//  Um modal por painel: lista + criar + editar + priorizar
+//  Lista + criar + editar + priorizar, com prazo
+//  e peso efetivo (cresce 0,01/dia até o prazo)
 // ═══════════════════════════════════════════
 import {
   fetchObjetivos,
@@ -15,11 +16,24 @@ import { carregarFocoAtual } from './focoAtual.js';
 import { carregarCarrosselEmblemas } from './carrosselEmblemas.js';
 
 let painelAtual = null;
-let editandoId  = null; // id do objetivo atualmente em edição, ou null
+let editandoId  = null; // id do objetivo em edição, ou null
 
 const SIMBOLOS = { BRL: 'R$', USD: '$', EUR: '€' };
 const fmtMoeda = (v, moeda = 'BRL') =>
   `${SIMBOLOS[moeda] ?? 'R$'} ${Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const fmtData = iso => iso ? iso.split('-').reverse().join('/') : '';
+
+function textoPrazo(o) {
+  if (!o.prazo) return '';
+  const d = o.dias_restantes;
+  const plural = n => (Math.abs(n) === 1 ? '' : 's');
+  if (d < 0)   return ` · <span style="color:var(--negative);">prazo vencido há ${-d} dia${plural(d)}</span>`;
+  if (d === 0) return ` · <span style="color:var(--warn);">prazo é hoje</span>`;
+  return ` · prazo ${fmtData(o.prazo)} (${d} dia${plural(d)})`;
+}
+
+const estiloInput = 'background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:12px;';
 
 export async function abrirModalObjetivos(painel) {
   painelAtual = painel;
@@ -47,17 +61,18 @@ function linhaEdicao(o) {
       <td colspan="5" style="padding:10px 8px;background:var(--bg-card2);border-radius:8px;">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <input id="editNome-${o.id}" type="text" value="${o.nome}"
-            style="flex:2;min-width:140px;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:12px;">
+            style="flex:2;min-width:140px;${estiloInput}">
           <input id="editCusto-${o.id}" type="number" step="0.01" value="${o.custo}"
-            style="flex:1;min-width:80px;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:12px;">
-          <select id="editMoeda-${o.id}"
-            style="background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:12px;">
+            style="flex:1;min-width:80px;${estiloInput}">
+          <select id="editMoeda-${o.id}" style="${estiloInput}">
             <option value="BRL" ${o.moeda === 'BRL' ? 'selected' : ''}>R$ BRL</option>
             <option value="USD" ${o.moeda === 'USD' ? 'selected' : ''}>$ USD</option>
             <option value="EUR" ${o.moeda === 'EUR' ? 'selected' : ''}>€ EUR</option>
           </select>
-          <input id="editPeso-${o.id}" type="number" min="1" step="1" value="${o.peso ?? 1}" title="Peso no cálculo global"
-            style="width:60px;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:12px;">
+          <input id="editPeso-${o.id}" type="number" min="0.1" step="0.1" value="${o.peso ?? 1}" title="Peso base no cálculo global"
+            style="width:70px;${estiloInput}">
+          <input id="editPrazo-${o.id}" type="date" value="${o.prazo ?? ''}" title="Prazo (deixe vazio para remover)"
+            style="${estiloInput}">
           <button onclick="window.metasSalvarEdicao('${o.id}')"
             style="background:var(--positive);color:#0e0e10;border:none;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:600;cursor:pointer;">
             ✔ Salvar
@@ -82,13 +97,18 @@ async function renderizarLista() {
     const linhasAtivas = objetivos.filter(o => !o.concluido).map(o => {
       if (editandoId === o.id) return linhaEdicao(o);
 
+      const pesoBase = Number(o.peso ?? 1);
+      const pesoEf   = Number(o.peso_efetivo ?? pesoBase);
+      const bonus    = pesoEf - pesoBase;
+
       return `
       <tr>
         <td style="padding:10px 8px;">
           <strong style="color:var(--text)">${o.nome}</strong>
           <span style="background:var(--bg-card2);color:var(--text-muted);font-size:9px;padding:2px 6px;border-radius:4px;margin-left:6px;">${o.moeda ?? 'BRL'}</span>
-          <span style="background:var(--accent2);color:#fff;font-size:9px;padding:2px 6px;border-radius:4px;margin-left:4px;" title="Peso no cálculo global">peso ${o.peso ?? 1}</span>
-          <div style="font-size:10px;color:var(--text-dim);">${fmtMoeda(o.custo, o.moeda)} · falta ${fmtMoeda(o.falta, o.moeda)}</div>
+          <span style="background:var(--accent2);color:#fff;font-size:9px;padding:2px 6px;border-radius:4px;margin-left:4px;"
+                title="Peso base ${pesoBase.toFixed(2)} + bônus de prazo ${bonus.toFixed(2)}">peso ${pesoEf.toFixed(2)}</span>
+          <div style="font-size:10px;color:var(--text-dim);">${fmtMoeda(o.custo, o.moeda)} · falta ${fmtMoeda(o.falta, o.moeda)}${textoPrazo(o)}</div>
         </td>
         <td style="padding:10px 8px;text-align:center;">
           <span style="color:${o.progresso_pct >= 75 ? 'var(--positive)' : o.progresso_pct >= 40 ? 'var(--accent)' : 'var(--warn)'};font-weight:600;">
@@ -142,24 +162,25 @@ async function renderizarLista() {
         <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:10px;">Novo objetivo</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <input id="novoObjetivoNome" type="text" placeholder="Nome do objetivo"
-            style="flex:2;min-width:160px;background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:12px;">
+            style="flex:2;min-width:160px;${estiloInput}">
           <input id="novoObjetivoCusto" type="number" placeholder="Custo" step="0.01"
-            style="flex:1;min-width:90px;background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:12px;">
-          <select id="novoObjetivoMoeda"
-            style="background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:12px;">
+            style="flex:1;min-width:90px;${estiloInput}">
+          <select id="novoObjetivoMoeda" style="${estiloInput}">
             <option value="BRL">R$ BRL</option>
             <option value="USD">$ USD</option>
             <option value="EUR">€ EUR</option>
           </select>
-          <input id="novoObjetivoPeso" type="number" placeholder="Peso" step="1" min="1" value="1" title="Peso no cálculo global"
-            style="width:70px;background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:12px;">
+          <input id="novoObjetivoPeso" type="number" placeholder="Peso" step="0.1" min="0.1" value="1" title="Peso base no cálculo global"
+            style="width:70px;${estiloInput}">
+          <input id="novoObjetivoPrazo" type="date" title="Prazo para conquistar (opcional)"
+            style="${estiloInput}">
           <button onclick="window.metasCriarObjetivo()"
             style="background:var(--accent);color:#0e0e10;border:none;border-radius:8px;padding:8px 16px;font-size:12px;font-weight:600;cursor:pointer;">
             ✏️ Criar
           </button>
         </div>
         <div style="font-size:10px;color:var(--text-dim);margin-top:6px;">
-          💡 Peso define o quanto esse objetivo influencia a % global. Metas simples podem ter peso 1, sonhos grandes (casa, carro) podem ter peso menor para não dominar o cálculo.
+          💡 Com prazo definido, o peso ganha +0,01 por dia até a data limite — quanto mais perto, mais o objetivo pesa no % global.
         </div>
       </div>`;
 
@@ -174,14 +195,15 @@ export async function metasCriarObjetivo() {
   const nome  = document.getElementById('novoObjetivoNome').value.trim();
   const custo = parseFloat(document.getElementById('novoObjetivoCusto').value);
   const moeda = document.getElementById('novoObjetivoMoeda').value;
-  const peso  = parseInt(document.getElementById('novoObjetivoPeso').value) || 1;
+  const peso  = parseFloat(document.getElementById('novoObjetivoPeso').value) || 1;
+  const prazo = document.getElementById('novoObjetivoPrazo').value || null;
 
   if (!nome || !custo || custo <= 0) {
     alert('Preencha nome e custo válidos.');
     return;
   }
 
-  await criarObjetivo(nome, custo, painelAtual, moeda, peso);
+  await criarObjetivo(nome, custo, painelAtual, moeda, peso, prazo);
   await renderizarLista();
   await atualizarTudo();
 }
@@ -200,14 +222,15 @@ export async function metasSalvarEdicao(id) {
   const nome  = document.getElementById(`editNome-${id}`).value.trim();
   const custo = parseFloat(document.getElementById(`editCusto-${id}`).value);
   const moeda = document.getElementById(`editMoeda-${id}`).value;
-  const peso  = parseInt(document.getElementById(`editPeso-${id}`).value) || 1;
+  const peso  = parseFloat(document.getElementById(`editPeso-${id}`).value) || 1;
+  const prazo = document.getElementById(`editPrazo-${id}`).value || null;
 
   if (!nome || !custo || custo <= 0) {
     alert('Preencha nome e custo válidos.');
     return;
   }
 
-  await editarObjetivo(id, { nome, custo, painel: painelAtual, moeda, peso });
+  await editarObjetivo(id, { nome, custo, painel: painelAtual, moeda, peso, prazo });
   editandoId = null;
   await renderizarLista();
   await atualizarTudo();

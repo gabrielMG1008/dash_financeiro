@@ -14,7 +14,7 @@
 import pandas as pd
 import yfinance as yf
 
-from Back_end.data.pdf_notas import ler_pasta_notas, PATH_NOTAS
+from Back_end.data.pdf_notas import ler_pasta_notas
 from Back_end.paineis.investimento.routes.investimento.carteira_service import cotas_por_ativo
 
 
@@ -95,6 +95,7 @@ def calcular_twr_ativo(ticker: str, transacoes: pd.DataFrame, preco_atual: float
         inicio = transacoes['data'].min()
         hist   = t.history(start=inicio, end=pd.Timestamp.today() + pd.Timedelta(days=1))
         precos = hist['Close']
+        precos.index = precos.index.tz_localize(None)
     except Exception:
         return None
 
@@ -160,7 +161,7 @@ def desempenho_por_ativo() -> list[dict]:
     if not cotas:
         return []
 
-    todas_transacoes = ler_pasta_notas(PATH_NOTAS)
+    todas_transacoes = ler_pasta_notas(r"F:\\Extratos\\data_NU_Invest")
     if todas_transacoes.empty:
         return []
 

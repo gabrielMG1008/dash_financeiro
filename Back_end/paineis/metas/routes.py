@@ -56,8 +56,9 @@ def criar():
         nome   = dados["nome"],
         custo  = float(dados["custo"]),
         painel = dados.get("painel", "pessoal"),
-        moeda  = dados.get("moeda", "BRL"),   # ← novo
-        peso   = int(dados.get("peso", 1)),
+        moeda  = dados.get("moeda", "BRL"),   
+        peso   = float(dados.get("peso", 1)),
+        prazo  = dados.get("prazo") or None,
     )
     repo.criar(objetivo)
     return jsonify(objetivo.to_dict()), 201

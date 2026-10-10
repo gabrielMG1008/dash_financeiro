@@ -13,7 +13,7 @@ import { mostrarGrafico, fecharModal } from './paginas/pessoal/components/modalG
 // ── Investimentos ─────────────────────────
 import { carregarTudoInvest } from './paginas/investimento/pages/investimentos.js';
 import { carregarBolaDeNeveAside, abrirModalBolaDeNeve, fecharModalBolaDeNeve } from './paginas/investimento/components/bolaDeNeveModal.js';
-import { abrirModalAportes, abrirModalDividendos, abrirModalReserva } from './paginas/investimento/components/investModais.js';
+import { abrirModalAportes, abrirModalDesempenho, abrirModalReserva } from './paginas/investimento/components/investModais.js';
 import { carregarReservaEmergencia, carregarReservaAside } from './paginas/investimento/components/reservaEmergencia.js';
 
 // ── Metas ──────────────────────────────────
@@ -71,7 +71,7 @@ window.verExtratos                = () => alert('Módulo de extratos — em brev
 window.abrirModalBolaDeNeve        = abrirModalBolaDeNeve;
 window.fecharModalBolaDeNeve       = fecharModalBolaDeNeve;
 window.abrirModalAportes           = abrirModalAportes;
-window.abrirModalDividendos        = abrirModalDividendos;
+window.abrirModalDesempenho        = abrirModalDesempenho;
 window.abrirModalReserva           = abrirModalReserva;
 window.carregarBolaDeNeveAside     = carregarBolaDeNeveAside;
 window.carregarReservaAside        = carregarReservaAside;

@@ -18,7 +18,17 @@ def _carregar() -> list[Objetivo]:
         return []
     with open(METAS_PATH, "r", encoding="utf-8") as f:
         dados = json.load(f)
-    return [Objetivo.from_dict(o) for o in dados.get("objetivos", [])]
+
+    brutos    = dados.get("objetivos", [])
+    objetivos = [Objetivo.from_dict(o) for o in brutos]
+
+    # Migração (acontece uma única vez): objetivos antigos sem data_criacao
+    # recebem a data de hoje e o JSON é regravado, para a contagem do
+    # bônus de prazo não reiniciar a cada leitura.
+    if any("data_criacao" not in o for o in brutos):
+        _salvar(objetivos)
+
+    return objetivos
 
 
 def _salvar(objetivos: list[Objetivo]) -> None:
@@ -53,8 +63,10 @@ def atualizar(id: str, dados: dict) -> Optional[Objetivo]:
             o.nome   = dados.get("nome",   o.nome)
             o.custo  = float(dados.get("custo", o.custo))
             o.painel = dados.get("painel", o.painel)
-            o.moeda  = dados.get("moeda",  o.moeda)   # ← novo
-            o.peso   = int(dados.get("peso", o.peso))
+            o.moeda  = dados.get("moeda",  o.moeda)
+            o.peso   = float(dados.get("peso", o.peso))
+            if "prazo" in dados:
+                o.prazo = dados["prazo"] or None   # "" limpa o prazo
             _salvar(objetivos)
             return o
     return None

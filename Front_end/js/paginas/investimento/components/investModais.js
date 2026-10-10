@@ -197,3 +197,74 @@ export async function abrirModalReserva() {
     document.getElementById('invest-modal-conteudo').innerHTML = `<div class="error-state">Erro: ${e.message}</div>`;
   }
 }
+
+// ═══════════════════════════════════════════
+//  Adicione este bloco no final do seu
+//  investModais.js (depois de abrirModalReserva)
+// ═══════════════════════════════════════════
+
+// ── Modal: Desempenho (XIRR / TWR) por ativo ─────────────
+export async function abrirModalDesempenho() {
+  abrirModal('Desempenho dos investimentos', '<div class="loading"><span class="spinner"></span>calculando…</div>');
+
+  try {
+    const [desemp, carteira] = await Promise.all([
+      fetch(`${API}/investimentos/desempenho`).then(r => r.json()),
+      fetch(`${API}/investimentos/carteira/detalhada`).then(r => r.json())
+    ]);
+
+    const totalAlocado = carteira.reduce((acc, c) => acc + (c.valor_atual || 0), 0);
+
+    const linhas = desemp.map(d => {
+      const xirrCor = d.xirr_pct != null
+        ? (d.xirr_pct >= 0 ? 'var(--positive)' : 'var(--negative)')
+        : 'var(--text-dim)';
+      const twrCor = d.twr_pct != null
+        ? (d.twr_pct >= 0 ? 'var(--positive)' : 'var(--negative)')
+        : 'var(--text-dim)';
+
+      return `
+        <tr>
+          <td style="padding:10px 8px;"><strong style="color:var(--accent)">${d.ticker}</strong></td>
+          <td style="padding:10px 8px;color:${xirrCor};font-weight:600;">
+            ${d.xirr_pct != null ? d.xirr_pct.toFixed(2) + '%' : '—'}
+          </td>
+          <td style="padding:10px 8px;color:${twrCor};font-weight:600;">
+            ${d.twr_pct != null ? d.twr_pct.toFixed(2) + '%' : '—'}
+          </td>
+          <td style="padding:10px 8px;color:var(--text-muted);">
+            ${d.twr_anualizado_pct != null ? d.twr_anualizado_pct.toFixed(2) + '%' : '—'}
+          </td>
+        </tr>`;
+    }).join('');
+
+    document.getElementById('invest-modal-conteudo').innerHTML = `
+      <table style="width:100%;border-collapse:collapse;font-size:12px;color:var(--text);">
+        <thead>
+          <tr style="color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:0.06em;border-bottom:1px solid var(--border);">
+            <th style="padding:10px 8px;text-align:left;">Ativo</th>
+            <th style="padding:10px 8px;text-align:left;">XIRR</th>
+            <th style="padding:10px 8px;text-align:left;">TWR total</th>
+            <th style="padding:10px 8px;text-align:left;">TWR anualizado</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${linhas || '<tr><td colspan="4" style="padding:16px;text-align:center;color:var(--text-dim);">Nenhum dado disponível ainda.</td></tr>'}
+        </tbody>
+      </table>
+
+      <div style="margin-top:14px;padding:12px 14px;background:var(--bg-card2);border-radius:8px;display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Valor total alocado</span>
+        <span style="font-size:18px;font-family:'DM Mono',monospace;color:var(--accent);font-weight:600;">${fmtBRL(totalAlocado)}</span>
+      </div>
+
+      <div style="margin-top:10px;padding:10px;background:var(--bg-card2);border-radius:8px;font-size:11px;color:var(--text-muted);">
+        💡 <strong style="color:var(--text);">XIRR</strong> mostra o retorno real do seu dinheiro, considerando quando você aportou.
+        <strong style="color:var(--text);">TWR</strong> mostra o desempenho puro do ativo, sem o efeito do momento dos aportes —
+        útil para comparar a qualidade de cada investimento isoladamente.
+      </div>`;
+
+  } catch (e) {
+    document.getElementById('invest-modal-conteudo').innerHTML = `<div class="error-state">Erro: ${e.message}</div>`;
+  }
+}
