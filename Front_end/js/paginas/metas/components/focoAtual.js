@@ -20,7 +20,7 @@ export async function carregarFocoAtual() {
         <div style="font-size:16px;font-weight:600;color:var(--text);">
           ${foco ? foco.nome : 'Nenhum objetivo em foco'}
         </div>
-        ${foco ? `<div style="font-size:11px;color:var(--accent);margin-top:4px;">${foco.progresso_pct}% concluído</div>` : ''}
+        ${foco ? `<div style="font-size:11px;color:var(--accent);margin-top:4px;">${foco.sem_valor ? 'ainda não concluído' : foco.progresso_pct + '% concluído'}</div>` : ''}
       </div>
 
       <div style="display:flex;flex-direction:column;gap:10px;">

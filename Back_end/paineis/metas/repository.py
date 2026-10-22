@@ -61,7 +61,8 @@ def atualizar(id: str, dados: dict) -> Optional[Objetivo]:
     for o in objetivos:
         if o.id == id:
             o.nome   = dados.get("nome",   o.nome)
-            o.custo  = float(dados.get("custo", o.custo))
+            if "custo" in dados:
+                o.custo = float(dados["custo"]) if dados["custo"] else None   # vazio/0 = sem valor
             o.painel = dados.get("painel", o.painel)
             o.moeda  = dados.get("moeda",  o.moeda)
             o.peso   = float(dados.get("peso", o.peso))

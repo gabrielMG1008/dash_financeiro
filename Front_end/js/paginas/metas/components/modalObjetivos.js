@@ -62,7 +62,7 @@ function linhaEdicao(o) {
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <input id="editNome-${o.id}" type="text" value="${o.nome}"
             style="flex:2;min-width:140px;${estiloInput}">
-          <input id="editCusto-${o.id}" type="number" step="0.01" value="${o.custo}"
+          <input id="editCusto-${o.id}" type="number" step="0.01" min="0" value="${o.custo ?? ''}" placeholder="Sem valor" title="Deixe vazio para um objetivo sem valor (só concluído ou não)"
             style="flex:1;min-width:80px;${estiloInput}">
           <select id="editMoeda-${o.id}" style="${estiloInput}">
             <option value="BRL" ${o.moeda === 'BRL' ? 'selected' : ''}>R$ BRL</option>
@@ -100,19 +100,20 @@ async function renderizarLista() {
       const pesoBase = Number(o.peso ?? 1);
       const pesoEf   = Number(o.peso_efetivo ?? pesoBase);
       const bonus    = pesoEf - pesoBase;
+      const temValor = o.custo != null;
 
       return `
       <tr>
         <td style="padding:10px 8px;">
           <strong style="color:var(--text)">${o.nome}</strong>
-          <span style="background:var(--bg-card2);color:var(--text-muted);font-size:9px;padding:2px 6px;border-radius:4px;margin-left:6px;">${o.moeda ?? 'BRL'}</span>
+          ${temValor ? `<span style="background:var(--bg-card2);color:var(--text-muted);font-size:9px;padding:2px 6px;border-radius:4px;margin-left:6px;">${o.moeda ?? 'BRL'}</span>` : ''}
           <span style="background:var(--accent2);color:#fff;font-size:9px;padding:2px 6px;border-radius:4px;margin-left:4px;"
                 title="Peso base ${pesoBase.toFixed(2)} + bônus de prazo ${bonus.toFixed(2)}">peso ${pesoEf.toFixed(2)}</span>
-          <div style="font-size:10px;color:var(--text-dim);">${fmtMoeda(o.custo, o.moeda)} · falta ${fmtMoeda(o.falta, o.moeda)}${textoPrazo(o)}</div>
+          <div style="font-size:10px;color:var(--text-dim);">${temValor ? `${fmtMoeda(o.custo, o.moeda)} · falta ${fmtMoeda(o.falta, o.moeda)}` : 'sem valor · conta só como concluído ou não'}${textoPrazo(o)}</div>
         </td>
         <td style="padding:10px 8px;text-align:center;">
-          <span style="color:${o.progresso_pct >= 75 ? 'var(--positive)' : o.progresso_pct >= 40 ? 'var(--accent)' : 'var(--warn)'};font-weight:600;">
-            ${o.progresso_pct}%
+          <span style="color:${!temValor ? 'var(--text-dim)' : o.progresso_pct >= 75 ? 'var(--positive)' : o.progresso_pct >= 40 ? 'var(--accent)' : 'var(--warn)'};font-weight:600;" ${!temValor ? 'title="Sem valor: conta só como concluído ou não"' : ''}>
+            ${temValor ? o.progresso_pct + '%' : '—'}
           </span>
         </td>
         <td style="padding:10px 8px;text-align:center;">
@@ -163,7 +164,7 @@ async function renderizarLista() {
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <input id="novoObjetivoNome" type="text" placeholder="Nome do objetivo"
             style="flex:2;min-width:160px;${estiloInput}">
-          <input id="novoObjetivoCusto" type="number" placeholder="Custo" step="0.01"
+          <input id="novoObjetivoCusto" type="number" placeholder="Custo (opcional)" step="0.01" min="0"
             style="flex:1;min-width:90px;${estiloInput}">
           <select id="novoObjetivoMoeda" style="${estiloInput}">
             <option value="BRL">R$ BRL</option>
@@ -180,7 +181,7 @@ async function renderizarLista() {
           </button>
         </div>
         <div style="font-size:10px;color:var(--text-dim);margin-top:6px;">
-          💡 Com prazo definido, o peso ganha +0,01 por dia até a data limite — quanto mais perto, mais o objetivo pesa no % global.
+          💡 Com prazo definido, o peso ganha +0,01 por dia até a data limite — quanto mais perto, mais o objetivo pesa no % global. Sem custo, o objetivo conta só como concluído ou não.
         </div>
       </div>`;
 
@@ -193,13 +194,14 @@ async function renderizarLista() {
 
 export async function metasCriarObjetivo() {
   const nome  = document.getElementById('novoObjetivoNome').value.trim();
-  const custo = parseFloat(document.getElementById('novoObjetivoCusto').value);
+  const custoTexto = document.getElementById('novoObjetivoCusto').value;
+  const custo = custoTexto === '' ? null : parseFloat(custoTexto);
   const moeda = document.getElementById('novoObjetivoMoeda').value;
   const peso  = parseFloat(document.getElementById('novoObjetivoPeso').value) || 1;
   const prazo = document.getElementById('novoObjetivoPrazo').value || null;
 
-  if (!nome || !custo || custo <= 0) {
-    alert('Preencha nome e custo válidos.');
+  if (!nome || (custo !== null && !(custo > 0))) {
+    alert('Informe um nome e, se preencher o custo, um valor maior que zero.');
     return;
   }
 
@@ -220,13 +222,14 @@ export function metasCancelarEdicao() {
 
 export async function metasSalvarEdicao(id) {
   const nome  = document.getElementById(`editNome-${id}`).value.trim();
-  const custo = parseFloat(document.getElementById(`editCusto-${id}`).value);
+  const custoTexto = document.getElementById(`editCusto-${id}`).value;
+  const custo = custoTexto === '' ? null : parseFloat(custoTexto);
   const moeda = document.getElementById(`editMoeda-${id}`).value;
   const peso  = parseFloat(document.getElementById(`editPeso-${id}`).value) || 1;
   const prazo = document.getElementById(`editPrazo-${id}`).value || null;
 
-  if (!nome || !custo || custo <= 0) {
-    alert('Preencha nome e custo válidos.');
+  if (!nome || (custo !== null && !(custo > 0))) {
+    alert('Informe um nome e, se preencher o custo, um valor maior que zero.');
     return;
   }
 

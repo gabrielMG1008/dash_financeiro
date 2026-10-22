@@ -13,8 +13,8 @@ BONUS_DIARIO = 0.01
 @dataclass
 class Objetivo:
     nome:           str
-    custo:          float
-    painel:         str                         # 'pessoal' | 'investimentos' | 'negocios'
+    custo:          Optional[float] = None      # None = objetivo sem valor (só concluído ou não)
+    painel:         str   = "pessoal"           # 'pessoal' | 'investimentos' | 'negocios'
     moeda:          str   = "BRL"
     peso:           float = 1.0                 # peso base (decimal)
     prazo:          Optional[str] = None        # 'YYYY-MM-DD' (opcional)
@@ -23,6 +23,11 @@ class Objetivo:
     em_foco:        bool  = False
     concluido:      bool  = False
     data_conclusao: Optional[str] = None
+
+    @property
+    def tem_valor(self) -> bool:
+        """False para objetivos sem custo: contam só como concluído ou não."""
+        return self.custo is not None and self.custo > 0
 
     def peso_efetivo(self, hoje: Optional[date] = None) -> float:
         """
@@ -71,7 +76,7 @@ class Objetivo:
         return Objetivo(
             id             = d.get("id", str(uuid.uuid4())[:8]),
             nome           = d["nome"],
-            custo          = float(d["custo"]),
+            custo          = float(d["custo"]) if d.get("custo") else None,
             painel         = d.get("painel", "pessoal"),
             moeda          = d.get("moeda", "BRL"),
             peso           = float(d.get("peso", 1)),

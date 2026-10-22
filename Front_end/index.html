@@ -21,8 +21,8 @@
     Última atualização
     <span id="last-update">—</span>
   </div>
-  <button class="nav-btn" onclick="switchTab('metas')">Metas</button>
-  <button class="nav-btn active" onclick="switchTab('pessoal')">Pessoal</button>
+  <button class="nav-btn active" onclick="switchTab('metas')">Metas</button>
+  <button class="nav-btn" onclick="switchTab('pessoal')">Pessoal</button>
   <button class="nav-btn disabled" onclick="switchTab('negocios')">Negócios</button>
   <button class="nav-btn" onclick="switchTab('investimentos')">Investimentos</button>
 </aside>
@@ -30,7 +30,7 @@
 <main class="main">
 
   <!-- ─── TAB: METAS ─── -->
-  <div id="tab-metas" style="display:none;">
+  <div id="tab-metas">
 
     <!-- Carrossel de emblemas conquistados -->
     <div id="metas-emblemas" style="margin-bottom:16px;">
@@ -56,7 +56,7 @@
 
 
   <!-- ─── TAB: PESSOAL ─── -->
-  <div id="tab-pessoal">
+  <div id="tab-pessoal" style="display:none;">
 
     <div class="periodo-bar">
       <label class="periodo-label" for="mes-input">Período</label>
@@ -227,7 +227,7 @@
 ════════════════════════════════════════════ -->
 <aside class="right-panel">
 
-  <div id="right-pessoal">
+  <div id="right-pessoal" style="display:none;">
     <div class="right-metric">
       <div class="right-metric-label" style="font-size:11px;color:var(--text-muted);font-weight:500;">Volatilidade</div>
       <div class="right-metric-value volatilidade-val" id="volatilidade-val">—</div>

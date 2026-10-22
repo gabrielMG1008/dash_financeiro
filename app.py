@@ -182,4 +182,5 @@ app.register_blueprint(metas_bp, url_prefix="/metas")
 
 # ══════════════════════════════════════════════════════════
 if __name__ == "__main__":
-    app.run(debug=True)
+    import sys
+    app.run(debug="--sem-debug" not in sys.argv)

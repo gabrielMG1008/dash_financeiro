@@ -12,6 +12,7 @@ def progresso_objetivo(objetivo: Objetivo, saldo_atual_brl: float) -> dict:
     extras = {
         "peso_efetivo":   objetivo.peso_efetivo(),
         "dias_restantes": objetivo.dias_restantes(),
+        "sem_valor":      not objetivo.tem_valor,
     }
 
     if objetivo.concluido:
@@ -20,6 +21,15 @@ def progresso_objetivo(objetivo: Objetivo, saldo_atual_brl: float) -> dict:
             **extras,
             "progresso_pct": 100.0,
             "falta":         0.0,
+        }
+
+    # Sem valor: não há porcentagem — fica 0% até ser concluído (100%)
+    if not objetivo.tem_valor:
+        return {
+            **objetivo.to_dict(),
+            **extras,
+            "progresso_pct": 0.0,
+            "falta":         None,
         }
 
     saldo_na_moeda = converter_de_brl(saldo_atual_brl, objetivo.moeda)

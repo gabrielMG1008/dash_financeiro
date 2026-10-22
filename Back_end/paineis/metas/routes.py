@@ -49,14 +49,14 @@ def listar():
 @bp.route("/objetivos", methods=["POST"])
 def criar():
     dados = request.get_json()
-    if not dados or not dados.get("nome") or not dados.get("custo"):
-        return jsonify({"erro": "nome e custo são obrigatórios"}), 400
+    if not dados or not dados.get("nome"):
+        return jsonify({"erro": "nome é obrigatório"}), 400
 
     objetivo = Objetivo(
         nome   = dados["nome"],
-        custo  = float(dados["custo"]),
+        custo  = float(dados["custo"]) if dados.get("custo") else None,   # opcional
         painel = dados.get("painel", "pessoal"),
-        moeda  = dados.get("moeda", "BRL"),   
+        moeda  = dados.get("moeda", "BRL"),
         peso   = float(dados.get("peso", 1)),
         prazo  = dados.get("prazo") or None,
     )

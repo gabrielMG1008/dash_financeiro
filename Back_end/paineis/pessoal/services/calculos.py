@@ -62,7 +62,7 @@ def variacao_percentual_ganhos(df, mes_ref):
     anterior = ganhos_mes(df, _mes_anterior(mes_ref))
     if anterior == 0:
         return 0
-    return (variacao_gastos(df, mes_ref) / anterior) * 100
+    return (variacao_ganhos(df, mes_ref) / anterior) * 100
 
 # =========================
 # ACUMULADOS
