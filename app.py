@@ -1,8 +1,11 @@
+import time
+_t0 = time.perf_counter()
+
 from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 import pandas as pd
 import os
-
+from Back_end.data.dados_cache import carregar_df
 from Back_end.data.repository import dados_bancarios
 from Back_end.treatment.treatment import preparar_base_financeira
 from Back_end.paineis.pessoal.services.calculos import *
@@ -19,8 +22,7 @@ CORS(app)
 
 # ── Dados ─────────────────────────────────────────────────
 PATH_DADOS = r"F:\\Extratos\\data_NU_bank"
-df = dados_bancarios(PATH_DADOS)
-df = preparar_base_financeira(df)
+df = carregar_df(PATH_DADOS)
  
 # ── Blueprints ────────────────────────────────────────────
 app.register_blueprint(investimentos_bp, url_prefix="/investimentos")
@@ -184,3 +186,5 @@ app.register_blueprint(metas_bp, url_prefix="/metas")
 if __name__ == "__main__":
     import sys
     app.run(debug="--sem-debug" not in sys.argv)
+
+print(f"[inicio] pronto para receber acessos em {time.perf_counter() - _t0:.1f}s")

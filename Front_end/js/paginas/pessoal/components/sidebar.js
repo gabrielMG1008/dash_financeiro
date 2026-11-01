@@ -40,8 +40,12 @@ export function switchTab(tab) {
       .catch(() => {});
   }
 
-  if (tab === 'metas') {
-  window.carregarTudoMetas?.();
+    if (tab === 'metas') {
+    window.carregarTudoMetas?.();
+  }
+
+  if (tab === 'pessoal') {
+    window.carregarTudo?.();
   }
 }
 

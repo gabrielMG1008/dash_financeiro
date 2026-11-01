@@ -41,7 +41,6 @@ window.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  carregarTudo();
   switchTab('metas'); 
 });
 

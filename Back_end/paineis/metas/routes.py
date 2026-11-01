@@ -3,7 +3,7 @@
 # ═══════════════════════════════════════════
 from flask import Blueprint, jsonify, request
 import pandas as pd
-
+from Back_end.data.dados_cache import carregar_df
 from Back_end.data.repository import dados_bancarios
 from Back_end.treatment.treatment import preparar_base_financeira
 from Back_end.paineis.pessoal.services.calculos import saldo_atual
@@ -17,10 +17,8 @@ PATH_DADOS = r"F:\Extratos\data_NU_bank"
 
 
 def _saldo() -> float:
-    """Busca o saldo atual do painel pessoal."""
-    df = dados_bancarios(PATH_DADOS)
-    df = preparar_base_financeira(df)
-    return float(saldo_atual(df))
+    """Saldo atual do painel pessoal (usa o cache dos dados)."""
+    return float(saldo_atual(carregar_df(PATH_DADOS)))
 
 
 # ── GET /metas/resumo ────────────────────────────────────
