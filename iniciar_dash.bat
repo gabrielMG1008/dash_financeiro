@@ -18,4 +18,25 @@ ping -n 2 127.0.0.1 >nul
 goto espera
 
 :abrir
-start "" http://127.0.0.1:5000
+rem ============================================
+rem  Musica aleatoria no YouTube (janela propria no Edge)
+rem ============================================
+setlocal enabledelayedexpansion
+set n=0
+for /f "usebackq delims=" %%L in ("%~dp0musicas.txt") do (
+  set "linha=%%L"
+  if not "!linha!"=="" if not "!linha:~0,1!"=="#" (
+    set /a n+=1
+    set "musica[!n!]=%%L"
+  )
+)
+
+if !n! geq 1 (
+  set /a sorteio=!random! %% !n! + 1
+  for %%i in (!sorteio!) do start "" /min msedge --new-window "!musica[%%i]!"
+  ping -n 4 127.0.0.1 >nul
+)
+endlocal
+
+rem Dash por ultimo, para ficar na tela em foco
+start "" msedge --new-window http://127.0.0.1:5000
