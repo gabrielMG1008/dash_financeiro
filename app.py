@@ -154,6 +154,51 @@ def analise():
     })
 
 
+@app.route("/financeiro/relatorio")
+def relatorio():
+    """
+    Relatório de ganhos ou gastos: descrição, categoria, valor e data.
+    Parâmetros: tipo=ganhos|gastos, inicio=YYYY-MM-DD (opcional), fim=YYYY-MM-DD (opcional).
+    Vem ordenado do maior valor para o menor.
+    """
+    tipo   = request.args.get("tipo", "gastos")
+    inicio = request.args.get("inicio")
+    fim    = request.args.get("fim")
+
+    if tipo not in ("ganhos", "gastos"):
+        return jsonify({"erro": "tipo deve ser 'ganhos' ou 'gastos'"}), 400
+
+    try:
+        dados = df[(df[tipo] > 0) & df["Data"].notna()].copy()
+
+        if inicio:
+            dados = dados[dados["Data"] >= pd.to_datetime(inicio)]
+        if fim:
+            # inclui o dia final inteiro
+            dados = dados[dados["Data"] < pd.to_datetime(fim) + pd.Timedelta(days=1)]
+
+        dados = dados.sort_values(tipo, ascending=False)
+
+        itens = [
+            {
+                "descricao": str(row["Descrição"]) if pd.notna(row["Descrição"]) else "—",
+                "categoria": row["categoria"],
+                "valor":     round(float(row[tipo]), 2),
+                "data":      row["Data"].strftime("%Y-%m-%d"),
+            }
+            for _, row in dados.iterrows()
+        ]
+
+        return jsonify({
+            "tipo":       tipo,
+            "quantidade": len(itens),
+            "total":      round(float(dados[tipo].sum()), 2),
+            "itens":      itens,
+        })
+    except Exception as e:
+        return jsonify({"erro": str(e)}), 500
+
+
 @app.route("/financeiro/fatura/historico")
 def fatura_historico():
     """Histórico mensal de gastos na fatura do cartão."""

@@ -11,6 +11,7 @@ export async function mostrarGrafico(tipo) {
   const titulo = document.getElementById('graficoTitulo');
   const canvas = document.getElementById('graficoCanvas');
 
+  limparRelatorio();
   modal.style.display = 'flex';
 
   modal.onclick = (e) => {
@@ -47,54 +48,6 @@ export async function mostrarGrafico(tipo) {
       label: ctx => ctx.dataset.label + ': R$' + Number(ctx.parsed.y).toLocaleString('pt-BR', { minimumFractionDigits: 2 })
     }
   };
-
-  // ── Ganhos — histórico mensal ──
-  if (tipo === 'ganhos') {
-    titulo.innerText = 'Gráfico de Ganhos';
-    const dados  = await fetchHistorico();
-    const labels = dados.map(d => d.mes_ref);
-    const valores = dados.map(d => d.ganhos);
-
-    state.graficoAtual = new Chart(canvas, {
-      type: 'bar',
-      data: {
-        labels,
-        datasets: [{
-          label: 'Ganhos',
-          data: valores,
-          backgroundColor: '#22c55e99',
-          borderColor: '#22c55e',
-          borderWidth: 1,
-          borderRadius: 4
-        }]
-      },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: tooltipComum }, scales: scalesComuns }
-    });
-  }
-
-  // ── Gastos — histórico mensal ──
-  if (tipo === 'gastos') {
-    titulo.innerText = 'Gráfico de Gastos';
-    const dados   = await fetchHistorico();
-    const labels  = dados.map(d => d.mes_ref);
-    const valores = dados.map(d => d.gastos);
-
-    state.graficoAtual = new Chart(canvas, {
-      type: 'bar',
-      data: {
-        labels,
-        datasets: [{
-          label: 'Gastos',
-          data: valores,
-          backgroundColor: '#ef444499',
-          borderColor: '#ef4444',
-          borderWidth: 1,
-          borderRadius: 4
-        }]
-      },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: tooltipComum }, scales: scalesComuns }
-    });
-  }
 
   // ── Patrimônio — acumulado com barras + linha de tendência (IPCA) ──
   if (tipo === 'patrimonio') {
@@ -241,9 +194,125 @@ export async function mostrarGrafico(tipo) {
 export function fecharModal() {
   const modal = document.getElementById('graficoModal');
   modal.style.display = 'none';
+  limparRelatorio();
 
   if (state.graficoAtual) {
     state.graficoAtual.destroy();
     state.graficoAtual = null;
   }
+}
+
+// ═══════════════════════════════════════════
+//  RELATÓRIO DE GANHOS / GASTOS
+//  Tabela: descrição | categoria | valor | data
+//  Filtro por período e ordenação por valor.
+// ═══════════════════════════════════════════
+const fmtBRL  = v => 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtData = iso => iso ? iso.split('-').reverse().join('/') : '';
+const esc     = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const estiloInput = 'background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:6px 10px;color:var(--text);font-size:12px;font-family:\'DM Mono\',monospace;';
+
+function limparRelatorio() {
+  const cont = document.getElementById('relatorio-conteudo');
+  if (cont) cont.remove();
+  const canvas = document.getElementById('graficoCanvas');
+  if (canvas) canvas.style.display = 'block';
+}
+
+export async function mostrarRelatorio(tipo) {
+  const modal  = document.getElementById('graficoModal');
+  const titulo = document.getElementById('graficoTitulo');
+  const canvas = document.getElementById('graficoCanvas');
+
+  if (state.graficoAtual) {
+    state.graficoAtual.destroy();
+    state.graficoAtual = null;
+  }
+  limparRelatorio();
+
+  const ehGanho = tipo === 'ganhos';
+  const cor     = ehGanho ? 'var(--positive)' : 'var(--negative)';
+
+  titulo.innerText     = ehGanho ? 'Relatório de ganhos' : 'Relatório de gastos';
+  canvas.style.display = 'none';
+
+  const cont = document.createElement('div');
+  cont.id = 'relatorio-conteudo';
+  cont.innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+      <label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;">De</label>
+      <input id="rel-inicio" type="date" style="${estiloInput}">
+      <label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;">Até</label>
+      <input id="rel-fim" type="date" style="${estiloInput}">
+      <button id="rel-limpar" class="btn-atualizar" style="background:var(--bg-card2);color:var(--text-muted);border:1px solid var(--border);">Limpar</button>
+    </div>
+    <div id="rel-corpo" style="max-height:420px;overflow-y:auto;"></div>
+    <div id="rel-total" style="margin-top:10px;padding:10px 12px;background:var(--bg-card2);border-radius:8px;font-size:12px;color:var(--text-muted);"></div>`;
+  canvas.parentNode.insertBefore(cont, canvas.nextSibling);
+
+  modal.style.display = 'flex';
+  modal.onclick = (e) => { if (e.target === modal) fecharModal(); };
+
+  const inpInicio = document.getElementById('rel-inicio');
+  const inpFim    = document.getElementById('rel-fim');
+  const corpo     = document.getElementById('rel-corpo');
+  const total     = document.getElementById('rel-total');
+
+  let itens    = [];
+  let maiorPrimeiro = true; // ordenação por valor
+
+  function desenhar() {
+    const ordenados = [...itens].sort((a, b) => maiorPrimeiro ? b.valor - a.valor : a.valor - b.valor);
+    const seta = maiorPrimeiro ? '▼' : '▲';
+
+    const linhas = ordenados.map(d => `
+      <tr style="border-bottom:1px solid var(--border);">
+        <td style="padding:8px;">${esc(d.descricao)}<div style="font-size:10px;color:var(--text-dim);">${esc(d.categoria)}</div></td>
+        <td style="padding:8px;color:${cor};font-family:'DM Mono',monospace;white-space:nowrap;">${fmtBRL(d.valor)}</td>
+        <td style="padding:8px;color:var(--text-muted);white-space:nowrap;">${fmtData(d.data)}</td>
+      </tr>`).join('');
+
+    corpo.innerHTML = `
+      <table style="width:100%;border-collapse:collapse;font-size:12px;color:var(--text);">
+        <thead>
+          <tr style="color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:0.06em;border-bottom:1px solid var(--border);position:sticky;top:0;background:#141414;">
+            <th style="padding:8px;text-align:left;">${ehGanho ? 'Nome do ganho' : 'Nome do gasto'}</th>
+            <th id="rel-th-valor" style="padding:8px;text-align:left;cursor:pointer;white-space:nowrap;" title="Clique para inverter a ordem">Valor ${seta}</th>
+            <th style="padding:8px;text-align:left;">Data</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${linhas || '<tr><td colspan="3" style="padding:16px;text-align:center;color:var(--text-dim);">Nenhum registro no período.</td></tr>'}
+        </tbody>
+      </table>`;
+
+    document.getElementById('rel-th-valor').onclick = () => { maiorPrimeiro = !maiorPrimeiro; desenhar(); };
+  }
+
+  async function carregar() {
+    corpo.innerHTML = '<div class="loading"><span class="spinner"></span>carregando…</div>';
+    try {
+      const params = new URLSearchParams({ tipo });
+      if (inpInicio.value) params.set('inicio', inpInicio.value);
+      if (inpFim.value)    params.set('fim',    inpFim.value);
+
+      const res = await fetch(`${API}/financeiro/relatorio?${params}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const dados = await res.json();
+
+      itens = dados.itens;
+      desenhar();
+      total.innerHTML = `${dados.quantidade} registro${dados.quantidade === 1 ? '' : 's'} · Total: <strong style="color:${cor};">${fmtBRL(dados.total)}</strong>`;
+    } catch (e) {
+      corpo.innerHTML = `<div class="error-state">Erro ao carregar relatório: ${esc(e.message)}</div>`;
+      total.textContent = '';
+    }
+  }
+
+  inpInicio.onchange = carregar;
+  inpFim.onchange    = carregar;
+  document.getElementById('rel-limpar').onclick = () => { inpInicio.value = ''; inpFim.value = ''; carregar(); };
+
+  carregar();
 }

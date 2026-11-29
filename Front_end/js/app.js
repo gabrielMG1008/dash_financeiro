@@ -8,7 +8,7 @@ import { carregarHistorico } from './paginas/pessoal/components/historicoChart.j
 import { carregarAcumulado } from './paginas/pessoal/components/acumuladoChart.js';
 import { carregarAnalise } from './paginas/pessoal/pages/dashboards.js';
 import { switchTab } from './paginas/pessoal/components/sidebar.js';
-import { mostrarGrafico, fecharModal } from './paginas/pessoal/components/modalGrafico.js';
+import { mostrarGrafico, mostrarRelatorio, fecharModal } from './paginas/pessoal/components/modalGrafico.js';
 
 // ── Investimentos ─────────────────────────
 import { carregarTudoInvest } from './paginas/investimento/pages/investimentos.js';
@@ -63,6 +63,7 @@ window.fecharModal = () => {
 // Expõe funções para chamada via HTML (onclick, etc.)
 window.switchTab                 = switchTab;
 window.mostrarGrafico             = mostrarGrafico;
+window.mostrarRelatorio           = mostrarRelatorio;
 window.fecharModal                = fecharModal;
 window.carregarTudo               = carregarTudo;
 window.carregarTudoInvest         = carregarTudoInvest;
