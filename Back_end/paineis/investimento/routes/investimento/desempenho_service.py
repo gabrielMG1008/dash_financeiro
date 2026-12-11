@@ -1,20 +1,23 @@
 # ═══════════════════════════════════════════
 #  DESEMPENHO — TWR e XIRR por ativo
-#
-#  TWR (Time-Weighted Return): desempenho puro
-#  do investimento, neutralizando o efeito do
-#  momento dos aportes. Bom para comparar a
-#  qualidade do ativo em si.
+#  (ambos consideram os proventos recebidos,
+#   lidos do extrato oficial da B3)
 #
 #  XIRR (Extended Internal Rate of Return):
-#  retorno anualizado real do seu dinheiro,
-#  considerando a data exata de cada aporte.
-#  Bom para saber se valeu a pena pra você.
+#  rentabilidade efetiva da sua carteira. Considera
+#  a data exata de cada aporte, cada provento
+#  recebido e o patrimônio atual.
+#
+#  TWR (Time-Weighted Return): desempenho do
+#  investimento independente de quanto ou quando
+#  você aportou. Inclui os proventos como parte
+#  do retorno (retorno total), sem reinvesti-los.
 # ═══════════════════════════════════════════
 import pandas as pd
 import yfinance as yf
 
 from Back_end.data.pdf_notas import ler_pasta_notas
+from Back_end.data.proventos_service import ler_proventos
 from Back_end.paineis.investimento.routes.investimento.carteira_service import cotas_por_ativo
 
 
@@ -59,10 +62,22 @@ def _xirr(fluxos: list[tuple]) -> float | None:
     return round(taxa * 100, 2)
 
 
-def calcular_xirr_ativo(transacoes: pd.DataFrame, valor_atual: float) -> float | None:
+def _proventos_do_periodo(transacoes: pd.DataFrame, proventos: pd.DataFrame | None) -> pd.DataFrame:
     """
-    Monta os fluxos de caixa de um ativo (compras negativas,
-    vendas positivas, + valor atual como se vendesse hoje)
+    Proventos do ativo a partir da primeira operação registrada nas notas.
+    Proventos anteriores a isso não têm compra correspondente e distorceriam o cálculo.
+    """
+    if proventos is None or proventos.empty or transacoes.empty:
+        return pd.DataFrame(columns=["data", "valor_liquido"])
+    primeira = transacoes["data"].min()
+    return proventos[proventos["data"] >= primeira]
+
+
+def calcular_xirr_ativo(transacoes: pd.DataFrame, valor_atual: float,
+                        proventos: pd.DataFrame | None = None) -> float | None:
+    """
+    Monta os fluxos de caixa de um ativo (compras negativas, vendas e
+    proventos recebidos positivos, + valor atual como se vendesse hoje)
     e calcula o XIRR anualizado.
     """
     if transacoes.empty:
@@ -73,6 +88,10 @@ def calcular_xirr_ativo(transacoes: pd.DataFrame, valor_atual: float) -> float |
         sinal = -1 if row['operacao'] == 'COMPRA' else 1
         fluxos.append((row['data'].date(), sinal * row['valor_total']))
 
+    # Proventos recebidos entram como dinheiro que voltou para o bolso
+    for _, row in _proventos_do_periodo(transacoes, proventos).iterrows():
+        fluxos.append((row['data'].date(), float(row['valor_liquido'])))
+
     # Fluxo final: valor atual de mercado, como se vendesse tudo hoje
     fluxos.append((pd.Timestamp.today().date(), valor_atual))
 
@@ -81,11 +100,15 @@ def calcular_xirr_ativo(transacoes: pd.DataFrame, valor_atual: float) -> float |
 
 # ── TWR ──────────────────────────────────────────────────
 
-def calcular_twr_ativo(ticker: str, transacoes: pd.DataFrame, preco_atual: float) -> dict | None:
+def calcular_twr_ativo(ticker: str, transacoes: pd.DataFrame, preco_atual: float,
+                       proventos: pd.DataFrame | None = None) -> dict | None:
     """
-    Calcula o TWR (total e anualizado) de um ativo, usando
-    o histórico diário de preços do yfinance para neutralizar
-    o efeito do momento de cada aporte.
+    Calcula o TWR (total e anualizado) de um ativo, usando o histórico
+    diário de preços do yfinance para neutralizar o efeito do momento
+    de cada aporte.
+
+    Os proventos recebidos entram como parte do retorno de cada
+    sub-período: retorno = (valor final + proventos) / valor inicial - 1.
     """
     if transacoes.empty or preco_atual <= 0:
         return None
@@ -102,37 +125,45 @@ def calcular_twr_ativo(ticker: str, transacoes: pd.DataFrame, preco_atual: float
     if precos.empty:
         return None
 
-    eventos = transacoes.sort_values('data').to_dict('records')
+    # Agrupa por dia: variação de cotas e proventos recebidos na data.
+    # (vários eventos no mesmo dia viram um só, evitando sub-períodos de 0 dias)
+    por_data = {}
+    for _, row in transacoes.iterrows():
+        dia   = pd.Timestamp(row['data']).normalize()
+        delta = row['quantidade'] if row['operacao'] == 'COMPRA' else -row['quantidade']
+        por_data.setdefault(dia, {"delta": 0.0, "renda": 0.0})["delta"] += delta
+    for _, row in _proventos_do_periodo(transacoes, proventos).iterrows():
+        dia = pd.Timestamp(row['data']).normalize()
+        por_data.setdefault(dia, {"delta": 0.0, "renda": 0.0})["renda"] += float(row['valor_liquido'])
 
-    quantidade      = 0.0
-    sub_retornos     = []
-    data_anterior    = eventos[0]['data']
+    datas = sorted(por_data)
 
-    # Aplica o primeiro evento (abre a posição)
-    delta = eventos[0]['quantidade'] if eventos[0]['operacao'] == 'COMPRA' else -eventos[0]['quantidade']
-    quantidade += delta
+    quantidade     = 0.0
+    sub_retornos   = []
+    data_anterior  = None
 
-    for i in range(1, len(eventos)):
-        data_atual = eventos[i]['data']
+    for dia in datas:
+        evento = por_data[dia]
 
-        preco_inicio = precos.asof(data_anterior)
-        preco_fim    = precos.asof(data_atual - pd.Timedelta(days=1))
+        if data_anterior is not None and quantidade != 0:
+            preco_inicio = precos.asof(data_anterior)
+            preco_fim    = precos.asof(dia - pd.Timedelta(days=1))
 
-        if pd.notna(preco_inicio) and pd.notna(preco_fim) and quantidade != 0 and preco_inicio > 0:
-            v_inicio = quantidade * preco_inicio
-            v_fim    = quantidade * preco_fim
-            sub_retornos.append(v_fim / v_inicio - 1)
+            if pd.notna(preco_inicio) and pd.notna(preco_fim) and preco_inicio > 0:
+                v_inicio = quantidade * preco_inicio
+                v_fim    = quantidade * preco_fim + evento["renda"]
+                sub_retornos.append(v_fim / v_inicio - 1)
 
-        delta = eventos[i]['quantidade'] if eventos[i]['operacao'] == 'COMPRA' else -eventos[i]['quantidade']
-        quantidade += delta
-        data_anterior = data_atual
+        quantidade   += evento["delta"]
+        data_anterior = dia
 
     # Último sub-período: do último evento até hoje
-    preco_inicio = precos.asof(data_anterior)
-    if pd.notna(preco_inicio) and quantidade != 0 and preco_inicio > 0:
-        v_inicio = quantidade * preco_inicio
-        v_fim    = quantidade * preco_atual
-        sub_retornos.append(v_fim / v_inicio - 1)
+    if data_anterior is not None and quantidade != 0:
+        preco_inicio = precos.asof(data_anterior)
+        if pd.notna(preco_inicio) and preco_inicio > 0:
+            v_inicio = quantidade * preco_inicio
+            v_fim    = quantidade * preco_atual
+            sub_retornos.append(v_fim / v_inicio - 1)
 
     if not sub_retornos:
         return None
@@ -142,7 +173,7 @@ def calcular_twr_ativo(ticker: str, transacoes: pd.DataFrame, preco_atual: float
         twr_total *= (1 + r)
     twr_total -= 1
 
-    dias_totais = (pd.Timestamp.today() - pd.Timestamp(eventos[0]['data'])).days
+    dias_totais = (pd.Timestamp.today() - datas[0]).days
     twr_anualizado = (1 + twr_total) ** (365 / dias_totais) - 1 if dias_totais > 0 else twr_total
 
     return {
@@ -165,6 +196,8 @@ def desempenho_por_ativo() -> list[dict]:
     if todas_transacoes.empty:
         return []
 
+    todos_proventos = ler_proventos()   # extrato oficial da B3
+
     resultado = []
 
     for ticker in cotas.keys():
@@ -180,8 +213,10 @@ def desempenho_por_ativo() -> list[dict]:
         cotas_atuais = cotas[ticker].get('cotas_atuais') or 0
         valor_atual  = round(cotas_atuais * preco_atual, 2) if preco_atual else 0.0
 
-        xirr_pct = calcular_xirr_ativo(transacoes_ativo, valor_atual)
-        twr      = calcular_twr_ativo(ticker, transacoes_ativo, preco_atual)
+        proventos_ativo = todos_proventos[todos_proventos['ticker'] == ticker]
+
+        xirr_pct = calcular_xirr_ativo(transacoes_ativo, valor_atual, proventos_ativo)
+        twr      = calcular_twr_ativo(ticker, transacoes_ativo, preco_atual, proventos_ativo)
 
         resultado.append({
             "ticker":             ticker,

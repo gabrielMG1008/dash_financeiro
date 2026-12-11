@@ -21,8 +21,6 @@ export async function carregarDividendosDetalhado() {
       fetchDividendosIdentificados()
     ]);
 
-    const identificados = detalhes.filter(d => d.ticker !== '?');
-    const naoAtribuidos = detalhes.filter(d => d.ticker === '?');
 
     // ── Tabela resumo por ticker ──
     const linhasResumo = resumo.map(d => `
@@ -34,23 +32,14 @@ export async function carregarDividendosDetalhado() {
     `).join('');
 
     // ── Tabela detalhes ──
-    const linhasDetalhes = identificados.map(d => `
+    const linhasDetalhes = detalhes.map(d => `
       <tr>
         <td><strong style="color:var(--accent)">${d.ticker}</strong></td>
         <td style="color:var(--text-muted)">${d.data_credito}</td>
         <td>${fmtBRL(d.valor_recebido)}</td>
-        <td style="color:var(--text-muted);font-size:10px;">${fmtBRL(d.provento_esperado)}</td>
+        <td style="color:var(--text-muted);font-size:10px;">${d.tipo_evento}</td>
         <td style="color:var(--text-muted);font-size:10px;">${d.div_por_cota != null ? 'R$ ' + Number(d.div_por_cota).toFixed(4) : '—'}</td>
-        <td style="color:var(--text-muted);font-size:10px;">${d.cotas_estimadas ?? '—'}</td>
-      </tr>
-    `).join('');
-
-    const linhasNaoAtrib = naoAtribuidos.map(d => `
-      <tr>
-        <td style="color:var(--text-dim)">?</td>
-        <td style="color:var(--text-muted)">${d.data_credito}</td>
-        <td style="color:var(--text-dim)">${fmtBRL(d.valor_recebido)}</td>
-        <td colspan="3" style="color:var(--text-dim);font-size:10px;">não identificado</td>
+        <td style="color:var(--text-muted);font-size:10px;">${d.cotas ?? '—'}</td>
       </tr>
     `).join('');
 
@@ -81,14 +70,13 @@ export async function carregarDividendosDetalhado() {
                 <th style="padding:6px;text-align:left;">Ativo</th>
                 <th style="padding:6px;text-align:left;">Data</th>
                 <th style="padding:6px;text-align:left;">Recebido</th>
-                <th style="padding:6px;text-align:left;">Esperado</th>
+                <th style="padding:6px;text-align:left;">Tipo</th>
                 <th style="padding:6px;text-align:left;">Div/cota</th>
                 <th style="padding:6px;text-align:left;">Cotas</th>
               </tr>
             </thead>
             <tbody>
               ${linhasDetalhes}
-              ${linhasNaoAtrib}
             </tbody>
           </table>
         </div>

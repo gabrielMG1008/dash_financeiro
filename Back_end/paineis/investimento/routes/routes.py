@@ -9,9 +9,9 @@ from Back_end.treatment.treatment import preparar_base_financeira
 from Back_end.paineis.investimento.services.calculos import *
 from Back_end.paineis.investimento.routes.investimento.carteira_service import (
     carteira_com_cotacao,
-    cotas_por_ativo,
-    proventos_esperados
+    cotas_por_ativo
 )
+from Back_end.data.proventos_service import proventos_registros
 from Back_end.paineis.investimento.routes.investimento.reservaEmergencia import reserva_emergencia as _reserva_emergencia
 from Back_end.paineis.investimento.services.tendencia_service import prever_patrimonio as _prever_patrimonio
 from Back_end.paineis.investimento.routes.investimento.desempenho_service import desempenho_por_ativo as desempenho_por_ativo
@@ -74,16 +74,15 @@ def historico_mensal():
 
 @bp.route("/dividendos")
 def dividendos():
-    """Histórico mensal de dividendos recebidos no CSV."""
+    """Histórico mensal de proventos recebidos (extrato da B3)."""
     return jsonify(historico_dividendos(df))
 
 
-@bp.route("/proventos/esperados")
-def proventos():
-    """Proventos esperados com base nas cotas e histórico yfinance."""
+@bp.route("/proventos/recebidos")
+def proventos_recebidos():
+    """Proventos recebidos, direto do extrato oficial da B3."""
     try:
-        dados = proventos_esperados(df)
-        return jsonify(dados)
+        return jsonify(proventos_registros())
     except Exception as e:
         return jsonify({"erro": str(e)}), 500
 
@@ -97,7 +96,7 @@ from Back_end.paineis.investimento.routes.investimento.dividendos_service import
 
 @bp.route("/dividendos/identificados")
 def dividendos_identificados():
-    """Lista todos os créditos com FII de origem identificado."""
+    """Lista todos os proventos recebidos (extrato da B3)."""
     try:
         return jsonify(atribuir_dividendos(df))
     except Exception as e:
@@ -106,7 +105,7 @@ def dividendos_identificados():
 
 @bp.route("/dividendos/por-ticker")
 def dividendos_por_ticker():
-    """Total de dividendos recebidos agrupado por FII."""
+    """Total de proventos recebidos agrupado por ativo."""
     try:
         return jsonify(resumo_dividendos_por_ticker(df))
     except Exception as e:

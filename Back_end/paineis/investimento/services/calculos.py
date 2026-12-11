@@ -84,29 +84,24 @@ def historico_aportes_mensal(df):
 # ── DIVIDENDOS / RENDIMENTOS ─────────────────────────────
 
 def dividendos_total(df):
-    """Total de dividendos identificados via cruzamento yfinance."""
-    divs = atribuir_dividendos(df)
-    return float(sum(d['valor_recebido'] for d in divs if d['ticker'] != '?'))
+    """Total de proventos recebidos (extrato oficial da B3)."""
+    return float(sum(d['valor_recebido'] for d in atribuir_dividendos()))
 
 
 def dividendos_mes(df, mes_ref):
-    """Dividendos identificados no mês."""
+    """Proventos recebidos no mês (pela data de pagamento da B3)."""
     mes_str = str(mes_ref)[:7]  # YYYY-MM
-    divs = atribuir_dividendos(df)
     return float(sum(
         d['valor_recebido']
-        for d in divs
-        if d['ticker'] != '?' and d['data_credito'] and d['data_credito'][:7] == mes_str
+        for d in atribuir_dividendos()
+        if d['data_credito'][:7] == mes_str
     ))
 
 
 def historico_dividendos(df):
-    """Dividendos mensais identificados."""
-    divs = atribuir_dividendos(df)
-    identificados = [d for d in divs if d['ticker'] != '?']
-
+    """Proventos recebidos por mês (extrato oficial da B3)."""
     por_mes = {}
-    for d in identificados:
+    for d in atribuir_dividendos():
         mes = d['data_credito'][:7]
         por_mes[mes] = por_mes.get(mes, 0) + d['valor_recebido']
 
@@ -120,7 +115,7 @@ def historico_dividendos(df):
 # ── RENTABILIDADE ────────────────────────────────────────
 
 def rentabilidade(df):
-    """Rentabilidade: dividendos identificados / patrimônio investido."""
+    """Rentabilidade: proventos recebidos / patrimônio investido."""
     pat  = patrimonio_total(df)
     divs = dividendos_total(df)
     if pat == 0:

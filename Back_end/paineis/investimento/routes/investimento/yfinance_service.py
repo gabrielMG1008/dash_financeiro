@@ -64,22 +64,18 @@ def ultimo_dividendo(codigo: str) -> dict:
 
 def carteira_resumo(codigos: list[str]) -> list:
     """
-    Recebe lista de códigos e retorna preço atual + último dividendo de cada um.
+    Recebe lista de códigos e retorna o preço atual de cada um.
+    Os proventos NÃO vêm mais daqui: usam o extrato da B3 (proventos_service).
     Ex: carteira_resumo(['MXRF11', 'HGLG11', 'ITSA4'])
     """
     resultado = []
     for codigo in codigos:
         try:
             preco = preco_atual(codigo)
-            div   = ultimo_dividendo(codigo)
-            dy    = round(div['valor'] / preco['preco'] * 100, 2) if preco['preco'] > 0 else 0
             resultado.append({
-                'codigo':          codigo.upper(),
-                'preco':           preco['preco'],
-                'variacao_pct':    preco['variacao_pct'],
-                'ultimo_dividendo': div['valor'],
-                'data_dividendo':  div['data'],
-                'dy_mensal':       dy
+                'codigo':       codigo.upper(),
+                'preco':        preco['preco'],
+                'variacao_pct': preco['variacao_pct'],
             })
         except Exception as e:
             resultado.append({

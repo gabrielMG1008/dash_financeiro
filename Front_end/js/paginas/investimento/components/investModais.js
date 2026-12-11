@@ -104,30 +104,20 @@ export async function abrirModalAportes() {
   }
 }
 
-// ── Modal: Dividendos recebidos — tabela ─────────────────
+// ── Modal: Proventos recebidos — tabela (extrato da B3) ──
 export async function abrirModalDividendos() {
-  abrirModal('Dividendos recebidos', '<div class="loading"><span class="spinner"></span>identificando…</div>');
+  abrirModal('Proventos recebidos', '<div class="loading"><span class="spinner"></span>carregando…</div>');
 
   try {
-    const dados         = await fetchDividendosIdentificados();
-    const identificados = dados.filter(d => d.ticker !== '?');
-    const naoAtrib      = dados.filter(d => d.ticker === '?');
-    const total         = identificados.reduce((a, b) => a + b.valor_recebido, 0);
+    const dados = await fetchDividendosIdentificados();
+    const total = dados.reduce((a, b) => a + b.valor_recebido, 0);
 
-    const linhas = identificados.map(d => `
+    const linhas = dados.map(d => `
       <tr>
         <td style="padding:8px;"><strong style="color:var(--accent)">${d.ticker}</strong></td>
         <td style="padding:8px;color:var(--text-muted)">${d.data_credito}</td>
+        <td style="padding:8px;color:var(--text-muted);font-size:11px;">${d.tipo_evento}</td>
         <td style="padding:8px;color:var(--positive)">${fmtBRL(d.valor_recebido)}</td>
-        <td style="padding:8px;color:var(--text-dim);font-size:10px;">${fmtBRL(d.provento_esperado)}</td>
-      </tr>`).join('');
-
-    const linhasNao = naoAtrib.map(d => `
-      <tr>
-        <td style="padding:8px;color:var(--text-dim)">?</td>
-        <td style="padding:8px;color:var(--text-dim)">${d.data_credito}</td>
-        <td style="padding:8px;color:var(--text-dim)">${fmtBRL(d.valor_recebido)}</td>
-        <td style="padding:8px;color:var(--text-dim);font-size:10px;">não identificado</td>
       </tr>`).join('');
 
     document.getElementById('invest-modal-conteudo').innerHTML = `
@@ -135,17 +125,16 @@ export async function abrirModalDividendos() {
         <thead>
           <tr style="color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:0.06em;border-bottom:1px solid var(--border);">
             <th style="padding:8px;text-align:left;">Ativo</th>
-            <th style="padding:8px;text-align:left;">Data</th>
+            <th style="padding:8px;text-align:left;">Pagamento</th>
+            <th style="padding:8px;text-align:left;">Tipo</th>
             <th style="padding:8px;text-align:left;">Recebido</th>
-            <th style="padding:8px;text-align:left;">Esperado</th>
           </tr>
         </thead>
-        <tbody>${linhas}${linhasNao}</tbody>
+        <tbody>${linhas}</tbody>
         <tfoot>
           <tr style="border-top:1px solid var(--border);">
-            <td colspan="2" style="padding:8px;color:var(--text-muted);font-size:11px;">Total identificado</td>
+            <td colspan="3" style="padding:8px;color:var(--text-muted);font-size:11px;">Total recebido</td>
             <td style="padding:8px;color:var(--accent);font-weight:600;">${fmtBRL(total)}</td>
-            <td></td>
           </tr>
         </tfoot>
       </table>`;
@@ -259,9 +248,10 @@ export async function abrirModalDesempenho() {
       </div>
 
       <div style="margin-top:10px;padding:10px;background:var(--bg-card2);border-radius:8px;font-size:11px;color:var(--text-muted);">
-        💡 <strong style="color:var(--text);">XIRR</strong> mostra o retorno real do seu dinheiro, considerando quando você aportou.
-        <strong style="color:var(--text);">TWR</strong> mostra o desempenho puro do ativo, sem o efeito do momento dos aportes —
-        útil para comparar a qualidade de cada investimento isoladamente.
+        💡 <strong style="color:var(--text);">XIRR</strong> mostra a rentabilidade efetiva da sua carteira, considerando
+        quando você aportou, os proventos recebidos e o patrimônio atual.
+        <strong style="color:var(--text);">TWR</strong> mostra o desempenho do ativo independentemente de quanto ou quando
+        você aportou, já incluindo os proventos — útil para comparar a qualidade de cada investimento isoladamente.
       </div>`;
 
   } catch (e) {

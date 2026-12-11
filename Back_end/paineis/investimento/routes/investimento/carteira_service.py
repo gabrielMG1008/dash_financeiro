@@ -3,8 +3,9 @@
 # ═══════════════════════════════════════════
 import os
 import pandas as pd
-from Back_end.paineis.investimento.routes.investimento.yfinance_service import carteira_resumo, dividendos_historico
+from Back_end.paineis.investimento.routes.investimento.yfinance_service import carteira_resumo
 from Back_end.data.pdf_notas import carteira_real
+from Back_end.data.proventos_service import ultimo_provento_por_ticker
 
 PATH_NOTAS = r"F:\\Extratos\\data_NU_Invest"
 
@@ -27,6 +28,7 @@ def carteira_com_cotacao(df: pd.DataFrame = None) -> list:
         return []
 
     mercado = carteira_resumo(list(cotas.keys()))
+    ultimos = ultimo_provento_por_ticker()   # proventos reais (extrato da B3)
 
     resultado = []
     for item in mercado:
@@ -42,6 +44,10 @@ def carteira_com_cotacao(df: pd.DataFrame = None) -> list:
         cotas_atuais    = int(dados.get('cotas_atuais') or 0)
         preco_medio     = float(dados.get('preco_medio') or 0)
 
+        ult          = ultimos.get(codigo, {})
+        ultimo_div   = float(ult.get('div_por_cota') or 0)
+        dy_mensal    = round(ultimo_div / preco_atual * 100, 2) if preco_atual > 0 else 0
+
         valor_atual   = round(cotas_atuais * preco_atual, 2)
         custo_real    = round(cotas_atuais * preco_medio, 2) if preco_medio else valor_investido
         rentabilidade = round((valor_atual - custo_real) / custo_real * 100, 2) if custo_real > 0 else 0
@@ -55,33 +61,9 @@ def carteira_com_cotacao(df: pd.DataFrame = None) -> list:
             'variacao_dia_pct':  item.get('variacao_pct', 0),
             'valor_atual':       valor_atual,
             'rentabilidade_pct': rentabilidade,
-            'ultimo_dividendo':  item.get('ultimo_dividendo', 0),
-            'data_dividendo':    item.get('data_dividendo'),
-            'dy_mensal':         item.get('dy_mensal', 0),
+            'ultimo_dividendo':  ultimo_div,
+            'data_dividendo':    ult.get('data'),
+            'dy_mensal':         dy_mensal,
         })
 
     return sorted(resultado, key=lambda x: x.get('valor_investido', 0), reverse=True)
-
-
-def proventos_esperados(df: pd.DataFrame = None) -> list:
-    cotas   = cotas_por_ativo()
-    if not cotas:
-        return []
-
-    resultado = []
-    for codigo, dados in cotas.items():
-        cotas_atuais    = int(dados.get('cotas_atuais') or 0)
-        valor_investido = float(dados.get('valor_comprado') or 0)
-        divs            = dividendos_historico(codigo, meses=12)
-
-        for div in divs:
-            resultado.append({
-                'codigo':             codigo,
-                'data':               div['data'],
-                'valor_por_cota':     div['valor'],
-                'cotas_atuais':       cotas_atuais,
-                'provento_esperado':  round(cotas_atuais * div['valor'], 2),
-                'valor_investido':    valor_investido,
-            })
-
-    return sorted(resultado, key=lambda x: x['data'], reverse=True)

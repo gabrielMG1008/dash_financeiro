@@ -6,21 +6,20 @@
 # ═══════════════════════════════════════════
 import yfinance as yf
 from Back_end.paineis.investimento.routes.investimento.carteira_service import cotas_por_ativo
+from Back_end.data.proventos_service import ultimo_provento_por_ticker
 
 # Escala de níveis: cada nível é 10x maior que o anterior
 NIVEIS = [0.1, 1, 10, 100, 1000, 10000]
 
 
-def _dados_yfinance(ticker: str) -> dict:
+def _dados_mercado(ticker: str, ultimos: dict) -> dict:
+    """Preço atual (yfinance) + último provento por cota REAL (extrato da B3)."""
     try:
-        t     = yf.Ticker(f"{ticker}.SA")
-        fi    = t.fast_info
-        preco = fi.last_price
-        divs  = t.dividends
-        div_por_cota = float(divs.iloc[-1]) if not divs.empty else 0.0
-        return {"preco": preco, "div_por_cota": div_por_cota}
+        preco = yf.Ticker(f"{ticker}.SA").fast_info.last_price
     except Exception:
-        return {"preco": 0.0, "div_por_cota": 0.0}
+        preco = 0.0
+    div_por_cota = float(ultimos.get(ticker, {}).get("div_por_cota") or 0.0)
+    return {"preco": preco, "div_por_cota": div_por_cota}
 
 
 def _nivel_atual(cotas_atuais: float, cotas_base: float) -> tuple[int, float, float]:
@@ -51,10 +50,11 @@ def _nivel_atual(cotas_atuais: float, cotas_base: float) -> tuple[int, float, fl
 
 def progresso_bola_de_neve(df=None) -> list:
     cotas     = cotas_por_ativo()
+    ultimos   = ultimo_provento_por_ticker()
     resultado = []
 
     for ticker, dados in cotas.items():
-        mercado      = _dados_yfinance(ticker)
+        mercado      = _dados_mercado(ticker, ultimos)
         preco        = mercado["preco"]
         div_por_cota = mercado["div_por_cota"]
 

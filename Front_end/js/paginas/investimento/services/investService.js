@@ -33,8 +33,8 @@ export async function fetchCarteiraDetalhada() {
   return res.json();
 }
 
-export async function fetchProventosEsperados() {
-  const res = await fetch(`${API}/investimentos/proventos/esperados`);
+export async function fetchProventosRecebidos() {
+  const res = await fetch(`${API}/investimentos/proventos/recebidos`);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
