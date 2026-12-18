@@ -3,12 +3,17 @@
 // ═══════════════════════════════════════════
 import { fetchCarteira } from '../services/investService.js';
 
+// Nomes como aparecem no Extrato de Custódia (fonte do gráfico)
 const CORES = {
-  'FII':           '#00d4aa',
-  'Ações':         '#3b82f6',
-  'Tesouro Direto':'#fbbf24',
-  'Outros':        '#71717a',
+  'Bolsa de Valores': '#00d4aa',
+  'Renda Fixa':       '#3b82f6',
+  'Tesouro Direto':   '#fbbf24',
+  'FII':              '#00d4aa',
+  'Ações':            '#3b82f6',
 };
+
+// Para tipos que ainda não estão no mapa acima (ex.: RDB, Fundos)
+const CORES_EXTRA = ['#a78bfa', '#f472b6', '#fb923c', '#34d399', '#60a5fa'];
 
 let chartCarteira = null;
 
@@ -21,7 +26,8 @@ export async function carregarCarteira() {
 
     const labels = dados.map(d => d.categoria);
     const values = dados.map(d => d.total);
-    const colors = labels.map(l => CORES[l] ?? '#71717a');
+    let extra = 0;
+    const colors = labels.map(l => CORES[l] ?? CORES_EXTRA[extra++ % CORES_EXTRA.length]);
 
     if (chartCarteira) chartCarteira.destroy();
 

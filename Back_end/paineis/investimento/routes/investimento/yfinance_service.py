@@ -20,10 +20,19 @@ def preco_atual(codigo: str) -> dict:
     """
     t = yf.Ticker(_ticker(codigo))
     fi = t.fast_info
+    try:
+        ultimo   = fi.last_price
+        anterior = fi.previous_close
+    except Exception:
+        # Ex.: KeyError 'exchangeTimezoneName' quando o Yahoo não conhece o código
+        raise ValueError(f"cotação não encontrada para '{codigo}' — confira o ticker")
+    if not ultimo or ultimo != ultimo:   # None, 0 ou NaN
+        raise ValueError(f"cotação não encontrada para '{codigo}' — confira o ticker")
+    variacao = (ultimo / anterior - 1) * 100 if anterior and anterior == anterior else 0.0
     return {
         'codigo':       codigo.upper(),
-        'preco':        round(fi.last_price, 2),
-        'variacao_pct': round((fi.last_price / fi.previous_close - 1) * 100, 2)
+        'preco':        round(ultimo, 2),
+        'variacao_pct': round(variacao, 2)
     }
 
 

@@ -19,6 +19,8 @@ NOME_PARA_TICKER = {
     "FII VALORAIP":        "VGIP11",
     "FII HGLG":            "HGLG11",
     "FII XPML":            "XPML11",
+    "BRADESCO PN":         "BBDC4",
+    "BRADESCO ON":         "BBDC3",
     "ITAUSA PN N1":        "ITSA4",
     "ITAUSA PN":           "ITSA4",
     "ITAUSA ON":           "ITSA3",
@@ -36,7 +38,12 @@ def _identificar_ticker(especificacao: str) -> str:
             return ticker
     # Fallback: tenta extrair padrão XXXX11 ou XXXX4
     match = re.search(r'\b([A-Z]{4}\d{1,2})\b', esp)
-    return match.group(1) if match else esp.strip()
+    if match:
+        return match.group(1)
+    # Nome não reconhecido: avisa no terminal para ser cadastrado acima
+    print(f"⚠️ Ativo não reconhecido na nota: '{especificacao.strip()}' — "
+          f"adicione-o em NOME_PARA_TICKER (Back_end/data/pdf_notas.py)")
+    return esp.strip()
 
 
 def _parse_data(texto_pagina: str) -> str | None:

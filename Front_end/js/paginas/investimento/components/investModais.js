@@ -19,17 +19,27 @@ function abrirModal(titulo, conteudo) {
   tituloEl.innerText   = titulo;
   canvas.style.display = 'none';
 
-  let container = document.getElementById('invest-modal-conteudo');
-  if (!container) {
-    container = document.createElement('div');
-    container.id = 'invest-modal-conteudo';
-    container.style.cssText = 'max-height:520px;overflow-y:auto;padding:4px;';
-    canvas.parentNode.insertBefore(container, canvas.nextSibling);
-  }
+  // Sempre um container novo: uma busca antiga (de outro modal) não
+  // consegue mais escrever por cima do modal aberto agora.
+  document.getElementById('invest-modal-conteudo')?.remove();
+  const container = document.createElement('div');
+  container.id = 'invest-modal-conteudo';
+  container.style.cssText = 'max-height:520px;overflow-y:auto;padding:4px;';
+  canvas.parentNode.insertBefore(container, canvas.nextSibling);
 
   container.innerHTML = conteudo;
   modal.style.display = 'flex';
   modal.onclick = (e) => { if (e.target === modal) fecharInvestModal(); };
+  return container;
+}
+
+// Busca JSON e falha com mensagem clara se o backend devolver erro
+async function getJSON(url) {
+  const r = await fetch(url);
+  const dados = await r.json().catch(() => null);
+  if (!r.ok || dados == null) throw new Error(dados?.erro || `HTTP ${r.status}`);
+  if (dados.erro) throw new Error(dados.erro);
+  return dados;
 }
 
 export function fecharInvestModal() {
@@ -46,7 +56,7 @@ export function fecharInvestModal() {
 
 // ── Modal: Histórico de aportes — gráfico de barras ──────
 export async function abrirModalAportes() {
-  abrirModal('Histórico de aportes', `
+  const container = abrirModal('Histórico de aportes', `
     <div style="position:relative;height:400px;">
       <canvas id="chartAportesModal"></canvas>
     </div>
@@ -56,6 +66,7 @@ export async function abrirModalAportes() {
 
   try {
     const dados  = await fetchHistoricoMensal();
+    if (!container.isConnected) return;   // modal fechado durante o carregamento
     const labels = dados.map(d => d.mes_ref);
     const values = dados.map(d => d.gastos);
     const total  = values.reduce((a, b) => a + b, 0);
@@ -100,16 +111,17 @@ export async function abrirModalAportes() {
       `Total aportado: <strong style="color:var(--accent);">R$ ${total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong>`;
 
   } catch (e) {
-    document.getElementById('invest-modal-conteudo').innerHTML = `<div class="error-state">Erro: ${e.message}</div>`;
+    if (container.isConnected) container.innerHTML = `<div class="error-state">Erro: ${e.message}</div>`;
   }
 }
 
 // ── Modal: Proventos recebidos — tabela (extrato da B3) ──
 export async function abrirModalDividendos() {
-  abrirModal('Proventos recebidos', '<div class="loading"><span class="spinner"></span>carregando…</div>');
+  const container = abrirModal('Proventos recebidos', '<div class="loading"><span class="spinner"></span>carregando…</div>');
 
   try {
     const dados = await fetchDividendosIdentificados();
+    if (!container.isConnected) return;   // modal fechado durante o carregamento
     const total = dados.reduce((a, b) => a + b.valor_recebido, 0);
 
     const linhas = dados.map(d => `
@@ -120,7 +132,7 @@ export async function abrirModalDividendos() {
         <td style="padding:8px;color:var(--positive)">${fmtBRL(d.valor_recebido)}</td>
       </tr>`).join('');
 
-    document.getElementById('invest-modal-conteudo').innerHTML = `
+    container.innerHTML = `
       <table style="width:100%;border-collapse:collapse;font-size:12px;color:var(--text);">
         <thead>
           <tr style="color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:0.06em;border-bottom:1px solid var(--border);">
@@ -139,20 +151,21 @@ export async function abrirModalDividendos() {
         </tfoot>
       </table>`;
   } catch (e) {
-    document.getElementById('invest-modal-conteudo').innerHTML = `<div class="error-state">Erro: ${e.message}</div>`;
+    if (container.isConnected) container.innerHTML = `<div class="error-state">Erro: ${e.message}</div>`;
   }
 }
 
 // ── Modal: Reserva de emergência ─────────────────────────
 export async function abrirModalReserva() {
-  abrirModal('Reserva de emergência', '<div class="loading"><span class="spinner"></span>calculando…</div>');
+  const container = abrirModal('Reserva de emergência', '<div class="loading"><span class="spinner"></span>calculando…</div>');
 
   try {
     const d   = await fetchReserva();
+    if (!container.isConnected) return;   // modal fechado durante o carregamento
     const pct = d.progresso_pct;
     const cor = pct >= 100 ? 'var(--positive)' : pct >= 60 ? 'var(--accent)' : 'var(--warn)';
 
-    document.getElementById('invest-modal-conteudo').innerHTML = `
+    container.innerHTML = `
       <div style="padding:8px;">
         <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;">
           <span style="font-size:22px;font-family:'DM Mono',monospace;color:var(--text);">R$ ${Number(d.total_investido).toLocaleString('pt-BR',{minimumFractionDigits:2})}</span>
@@ -183,7 +196,7 @@ export async function abrirModalReserva() {
         </div>
       </div>`;
   } catch (e) {
-    document.getElementById('invest-modal-conteudo').innerHTML = `<div class="error-state">Erro: ${e.message}</div>`;
+    if (container.isConnected) container.innerHTML = `<div class="error-state">Erro: ${e.message}</div>`;
   }
 }
 
@@ -194,13 +207,14 @@ export async function abrirModalReserva() {
 
 // ── Modal: Desempenho (XIRR / TWR) por ativo ─────────────
 export async function abrirModalDesempenho() {
-  abrirModal('Desempenho dos investimentos', '<div class="loading"><span class="spinner"></span>calculando…</div>');
+  const container = abrirModal('Desempenho dos investimentos', '<div class="loading"><span class="spinner"></span>calculando…</div>');
 
   try {
     const [desemp, carteira] = await Promise.all([
-      fetch(`${API}/investimentos/desempenho`).then(r => r.json()),
-      fetch(`${API}/investimentos/carteira/detalhada`).then(r => r.json())
+      getJSON(`${API}/investimentos/desempenho`),
+      getJSON(`${API}/investimentos/carteira/detalhada`)
     ]);
+    if (!container.isConnected) return;   // modal fechado durante o carregamento
 
     const totalAlocado = carteira.reduce((acc, c) => acc + (c.valor_atual || 0), 0);
 
@@ -227,7 +241,7 @@ export async function abrirModalDesempenho() {
         </tr>`;
     }).join('');
 
-    document.getElementById('invest-modal-conteudo').innerHTML = `
+    container.innerHTML = `
       <table style="width:100%;border-collapse:collapse;font-size:12px;color:var(--text);">
         <thead>
           <tr style="color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:0.06em;border-bottom:1px solid var(--border);">
@@ -255,6 +269,6 @@ export async function abrirModalDesempenho() {
       </div>`;
 
   } catch (e) {
-    document.getElementById('invest-modal-conteudo').innerHTML = `<div class="error-state">Erro: ${e.message}</div>`;
+    if (container.isConnected) container.innerHTML = `<div class="error-state">Erro: ${e.message}</div>`;
   }
 }

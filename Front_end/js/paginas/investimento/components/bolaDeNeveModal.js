@@ -24,7 +24,8 @@ export async function carregarBolaDeNeveAside() {
     const dados = await fetchBolaDeNeve();
     if (!dados.length) { container.innerHTML = '—'; return; }
 
-    const top = dados[0];
+    const top = dados.find(d => !d.aviso);
+    if (!top) { container.innerHTML = '—'; return; }
     const pct = top.progresso_pct;
     const cor = pct >= 75 ? 'var(--positive)' : pct >= 40 ? 'var(--accent)' : 'var(--warn)';
 
@@ -82,6 +83,18 @@ export async function abrirModalBolaDeNeve() {
 // ═══════════════════════════════════════════
 
     const linhas = dados.map(d => {
+      // Ativo sem cotação ou ainda sem provento: linha informativa
+      if (d.aviso) {
+        return `
+        <tr>
+          <td style="padding:10px 8px;white-space:nowrap;"><strong style="color:var(--accent)">${d.ticker}</strong></td>
+          <td style="padding:10px 8px;">${d.preco != null ? fmtBRL(d.preco) : '—'}</td>
+          <td style="padding:10px 8px;color:var(--warn)">—</td>
+          <td style="padding:10px 8px;">${d.cotas_atuais}</td>
+          <td colspan="4" style="padding:10px 8px;color:var(--text-dim);font-size:11px;">${d.aviso}</td>
+        </tr>`;
+      }
+
       const pct = d.progresso_pct;
       const cor = pct >= 75 ? 'var(--positive)' : pct >= 40 ? 'var(--accent)' : 'var(--warn)';
 

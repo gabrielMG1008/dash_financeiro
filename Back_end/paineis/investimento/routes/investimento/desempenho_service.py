@@ -13,6 +13,8 @@
 #  você aportou. Inclui os proventos como parte
 #  do retorno (retorno total), sem reinvesti-los.
 # ═══════════════════════════════════════════
+import math
+
 import pandas as pd
 import yfinance as yf
 
@@ -59,6 +61,8 @@ def _xirr(fluxos: list[tuple]) -> float | None:
         if taxa <= -0.9999:
             taxa = -0.9999
 
+    if not math.isfinite(taxa) or abs(npv(taxa)) > 1e-2 * max(abs(v) for _, v in fluxos):
+        return None   # não convergiu: melhor "—" do que um número absurdo / NaN no JSON
     return round(taxa * 100, 2)
 
 
@@ -95,7 +99,10 @@ def calcular_xirr_ativo(transacoes: pd.DataFrame, valor_atual: float,
     # Fluxo final: valor atual de mercado, como se vendesse tudo hoje
     fluxos.append((pd.Timestamp.today().date(), valor_atual))
 
-    return _xirr(fluxos)
+    try:
+        return _xirr(fluxos)
+    except (OverflowError, ZeroDivisionError):
+        return None
 
 
 # ── TWR ──────────────────────────────────────────────────
@@ -209,6 +216,11 @@ def desempenho_por_ativo() -> list[dict]:
             preco_atual = yf.Ticker(f"{ticker}.SA").fast_info.last_price
         except Exception:
             preco_atual = 0.0
+        if not preco_atual or preco_atual != preco_atual:   # None / NaN
+            # Sem cotação não dá para calcular nada honesto para este ativo
+            resultado.append({"ticker": ticker, "xirr_pct": None,
+                              "twr_pct": None, "twr_anualizado_pct": None})
+            continue
 
         cotas_atuais = cotas[ticker].get('cotas_atuais') or 0
         valor_atual  = round(cotas_atuais * preco_atual, 2) if preco_atual else 0.0

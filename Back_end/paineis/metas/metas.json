@@ -113,7 +113,7 @@
       "peso": 6.0,
       "prazo": "2027-08-31",
       "data_criacao": "2026-10-10",
-      "em_foco": false,
+      "em_foco": true,
       "concluido": false,
       "data_conclusao": null
     },
@@ -280,9 +280,9 @@
       "painel": "negocios",
       "moeda": "BRL",
       "peso": 10.0,
-      "prazo": "2026-12-31",
+      "prazo": null,
       "data_criacao": "2026-10-10",
-      "em_foco": true,
+      "em_foco": false,
       "concluido": false,
       "data_conclusao": null
     }

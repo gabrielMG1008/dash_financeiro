@@ -25,10 +25,51 @@ def _df_rendimentos(df):
 
 # ── PATRIMÔNIO ───────────────────────────────────────────
 
-def patrimonio_total(df):
-    """Soma total aportada em investimentos (valor absoluto das compras)."""
+def total_aportado_extrato(df):
+    """
+    Soma das saídas do extrato bancário classificadas como investimento
+    (FII / Ações / Tesouro em categorias.py). Depende das palavras-chave:
+    um ativo novo que não bate com nenhuma regra fica de fora.
+    Usado só como reserva, quando não há notas nem extrato de custódia.
+    """
     inv = _df_investimentos(df)
     return float(inv["gastos"].sum())
+
+
+def patrimonio_total(df):
+    """
+    Patrimônio investido = custo das cotas que você tem hoje na bolsa
+    (notas de negociação: cotas atuais x preço médio — inclui compras
+    feitas depois do último extrato de custódia)
+    + demais investimentos do extrato de custódia (Renda Fixa, Tesouro, RDB…).
+    """
+    from Back_end.paineis.investimento.routes.investimento.carteira_service import cotas_por_ativo
+
+    cotas = cotas_por_ativo()
+    bolsa = sum(
+        float(c.get("cotas_atuais") or 0) * float(c.get("preco_medio") or 0)
+        for c in cotas.values()
+    )
+
+    extrato = extrato_mais_recente()
+    outros = 0.0
+    if extrato:
+        outros = sum(
+            item["saldo_liquido"]
+            for item in extrato["resumo"]
+            if "bolsa" not in item["tipo"].lower()   # bolsa já vem das notas
+        )
+        if not cotas:   # sem notas: usa a bolsa do próprio extrato
+            outros += sum(
+                item["saldo_liquido"]
+                for item in extrato["resumo"]
+                if "bolsa" in item["tipo"].lower()
+            )
+
+    total = bolsa + outros
+    if total <= 0:   # nenhuma fonte oficial disponível
+        return total_aportado_extrato(df)
+    return round(float(total), 2)
 
 
 def patrimonio_por_tipo(df=None):

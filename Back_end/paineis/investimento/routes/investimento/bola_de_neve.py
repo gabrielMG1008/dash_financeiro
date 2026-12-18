@@ -58,10 +58,29 @@ def progresso_bola_de_neve(df=None) -> list:
         preco        = mercado["preco"]
         div_por_cota = mercado["div_por_cota"]
 
-        if preco <= 0 or div_por_cota <= 0:
-            continue
-
         cotas_atuais = int(dados.get('cotas_atuais') or 0)
+
+        # Ativo novo (ainda sem provento no extrato da B3) ou sem cotação:
+        # continua aparecendo na tabela, com progresso zerado, em vez de sumir.
+        if not preco or preco != preco or preco <= 0 or div_por_cota <= 0:
+            resultado.append({
+                "ticker":            ticker,
+                "preco":             round(preco, 2) if preco and preco == preco else None,
+                "div_por_cota":      round(div_por_cota, 4),
+                "cotas_atuais":      cotas_atuais,
+                "cotas_base":        None,
+                "nivel_atual":       "0.1x",
+                "nivel_proximo":     None,
+                "cotas_necessarias": None,
+                "progresso_pct":     0.0,
+                "faltam_cotas":      None,
+                "faltam_reais":      None,
+                "nivel_maximo":      False,
+                "valor_investido":   float(dados.get('valor_comprado') or 0),
+                "aviso":             "sem cotação" if not preco or preco != preco or preco <= 0
+                                     else "aguardando 1º provento",
+            })
+            continue
 
         # Base: cotas necessárias para autofinanciar 1 cota/mês (nível "1x")
         cotas_base = preco / div_por_cota
@@ -100,6 +119,7 @@ def progresso_bola_de_neve(df=None) -> list:
             "faltam_reais":       faltam_reais,
             "nivel_maximo":       no_nivel_maximo,
             "valor_investido":    float(dados.get('valor_comprado') or 0),
+            "aviso":              None,
         })
 
     return sorted(resultado, key=lambda x: x["progresso_pct"], reverse=True)
