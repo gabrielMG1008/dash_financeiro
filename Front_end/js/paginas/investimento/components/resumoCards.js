@@ -11,6 +11,13 @@ export async function carregarResumoInvest() {
     const d = await fetchInvestResumo(mes);
 
     document.getElementById('invest-patrimonio').textContent  = fmt(d.patrimonio_total);
+    const aplicadoEl = document.getElementById('invest-patrimonio-aplicado');
+    if (aplicadoEl && d.patrimonio_aplicado != null) {
+      const dif = d.patrimonio_total - d.patrimonio_aplicado;
+      const cor = dif >= 0 ? 'var(--positive)' : 'var(--negative)';
+      aplicadoEl.innerHTML = `aplicado ${fmt(d.patrimonio_aplicado)} · `
+        + `<span style="color:${cor}">${dif >= 0 ? '+' : ''}${fmt(dif)}</span>`;
+    }
     document.getElementById('invest-aporte-mes').textContent  = fmt(d.aportes_mes);
     document.getElementById('invest-dividendos-mes').textContent = fmt(d.dividendos_mes);
     document.getElementById('invest-dividendos-total').textContent = fmt(d.dividendos_total);

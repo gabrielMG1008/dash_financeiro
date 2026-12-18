@@ -29,6 +29,7 @@ def resumo():
     mes_ref = pd.Period(mes, freq="M")
     return jsonify({
         "patrimonio_total":    patrimonio_total(df),
+        "patrimonio_aplicado": patrimonio_aplicado(df),
         "aportes_mes":         aportes_mes(df, mes_ref),
         "dividendos_mes":      dividendos_mes(df, mes_ref),
         "dividendos_total":    dividendos_total(df),

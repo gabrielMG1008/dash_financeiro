@@ -36,38 +36,62 @@ def total_aportado_extrato(df):
     return float(inv["gastos"].sum())
 
 
-def patrimonio_total(df):
+def _bolsa_e_outros():
     """
-    Patrimônio investido = custo das cotas que você tem hoje na bolsa
-    (notas de negociação: cotas atuais x preço médio — inclui compras
-    feitas depois do último extrato de custódia)
-    + demais investimentos do extrato de custódia (Renda Fixa, Tesouro, RDB…).
+    Lê as duas fontes oficiais:
+    - cotas atuais e preço médio por ativo (notas de negociação)
+    - saldo dos demais tipos — Renda Fixa, Tesouro, RDB… (extrato de custódia)
     """
     from Back_end.paineis.investimento.routes.investimento.carteira_service import cotas_por_ativo
 
-    cotas = cotas_por_ativo()
+    cotas   = cotas_por_ativo()
+    extrato = extrato_mais_recente()
+    outros  = 0.0
+    if extrato:
+        for item in extrato["resumo"]:
+            eh_bolsa = "bolsa" in item["tipo"].lower()
+            # A bolsa vem das notas (mais atual); do extrato só se não houver notas
+            if not eh_bolsa or not cotas:
+                outros += item["saldo_liquido"]
+    return cotas, outros
+
+
+def patrimonio_aplicado(df):
+    """
+    Quanto você PAGOU pelo que tem hoje: cotas atuais x preço médio
+    + demais investimentos do extrato de custódia.
+    """
+    cotas, outros = _bolsa_e_outros()
     bolsa = sum(
         float(c.get("cotas_atuais") or 0) * float(c.get("preco_medio") or 0)
         for c in cotas.values()
     )
-
-    extrato = extrato_mais_recente()
-    outros = 0.0
-    if extrato:
-        outros = sum(
-            item["saldo_liquido"]
-            for item in extrato["resumo"]
-            if "bolsa" not in item["tipo"].lower()   # bolsa já vem das notas
-        )
-        if not cotas:   # sem notas: usa a bolsa do próprio extrato
-            outros += sum(
-                item["saldo_liquido"]
-                for item in extrato["resumo"]
-                if "bolsa" in item["tipo"].lower()
-            )
-
     total = bolsa + outros
     if total <= 0:   # nenhuma fonte oficial disponível
+        return total_aportado_extrato(df)
+    return round(float(total), 2)
+
+
+def patrimonio_total(df):
+    """
+    Quanto seus investimentos VALEM hoje (mesmo conceito da B3 e do Nubank):
+    cotas atuais x preço atual (yfinance) + demais investimentos do
+    extrato de custódia. Se a cotação de um ativo falhar, usa o preço médio.
+    """
+    from Back_end.paineis.investimento.routes.investimento.yfinance_service import preco_atual
+
+    cotas, outros = _bolsa_e_outros()
+    bolsa = 0.0
+    for ticker, c in cotas.items():
+        qtd = float(c.get("cotas_atuais") or 0)
+        try:
+            preco = preco_atual(ticker)["preco"]
+        except Exception:
+            preco = float(c.get("preco_medio") or 0)
+        bolsa += qtd * preco
+
+    total = bolsa + outros
+    if total <= 0:
         return total_aportado_extrato(df)
     return round(float(total), 2)
 
@@ -156,8 +180,8 @@ def historico_dividendos(df):
 # ── RENTABILIDADE ────────────────────────────────────────
 
 def rentabilidade(df):
-    """Rentabilidade: proventos recebidos / patrimônio investido."""
-    pat  = patrimonio_total(df)
+    """Rentabilidade: proventos recebidos / valor aplicado."""
+    pat  = patrimonio_aplicado(df)
     divs = dividendos_total(df)
     if pat == 0:
         return 0.0
