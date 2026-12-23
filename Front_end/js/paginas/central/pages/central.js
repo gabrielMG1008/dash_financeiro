@@ -119,6 +119,23 @@ async function carregarIndicadores(forcar) {
 }
 
 // ── Notícias ─────────────────────────────────────────────
+let mostrarOcultas = false;
+
+function itemNoticia(n, sub = false) {
+  return `
+    <div class="central-noticia ${sub ? 'central-noticia-sub' : ''}">
+      <a href="${linkSeguro(n.link)}" target="_blank" rel="noopener noreferrer">
+        <div class="central-noticia-titulo">${sub ? '↳ ' : ''}${esc(n.titulo)}</div>
+        ${n.resumo && !sub ? `<div class="central-noticia-resumo">${esc(n.resumo)}</div>` : ''}
+        <div class="central-sub">${esc(n.fonte)} · ${hora(n.publicado)}</div>
+      </a>
+      <button class="central-rejeitar" title="Não me interessa: oculta esta e as parecidas"
+              data-link="${esc(n.link)}" data-titulo="${esc(n.titulo)}"
+              onclick="centralRejeitar(this)">✕</button>
+    </div>
+    ${(n.relacionadas || []).map(r => itemNoticia(r, true)).join('')}`;
+}
+
 function desenharNoticias() {
   const el   = document.getElementById('central-noticias');
   const tabs = document.getElementById('central-categorias');
@@ -129,17 +146,57 @@ function desenharNoticias() {
             onclick="centralCategoria('${c.id}')">${esc(c.nome)} <span>${c.noticias.length}</span></button>`).join('');
 
   const cat = cats.find(c => c.id === categoriaAtiva) || cats[0];
-  if (!cat || !cat.noticias.length) {
-    el.innerHTML = '<div class="central-sub" style="padding:12px 0;">Nenhuma notícia nesta categoria agora.</div>';
-    return;
-  }
+  if (!cat) { el.innerHTML = ''; return; }
 
-  el.innerHTML = cat.noticias.map(n => `
-    <a class="central-noticia" href="${linkSeguro(n.link)}" target="_blank" rel="noopener noreferrer">
-      <div class="central-noticia-titulo">${esc(n.titulo)}</div>
-      ${n.resumo ? `<div class="central-noticia-resumo">${esc(n.resumo)}</div>` : ''}
-      <div class="central-sub">${esc(n.fonte)} · ${hora(n.publicado)}</div>
-    </a>`).join('');
+  const lista = cat.noticias.length
+    ? cat.noticias.map(n => itemNoticia(n)).join('')
+    : '<div class="central-sub" style="padding:12px 0;">Nenhuma notícia nesta categoria agora.</div>';
+
+  const ocultas = cat.ocultas || [];
+  const rodape = ocultas.length ? `
+    <button class="central-ver-ocultas" onclick="centralToggleOcultas()">
+      ${mostrarOcultas ? '▾' : '▸'} ${ocultas.length} ocultada${ocultas.length > 1 ? 's' : ''} pelo filtro
+    </button>
+    ${mostrarOcultas ? `<div class="central-ocultas">${ocultas.map(o => `
+      <div class="central-oculta">
+        <a href="${linkSeguro(o.link)}" target="_blank" rel="noopener noreferrer">${esc(o.titulo)}</a>
+        <div class="central-sub">${esc(o.motivo)}
+          ${o.motivo.startsWith('você marcou')
+            ? ` · <button class="central-link-btn" data-link="${esc(o.link)}" onclick="centralRestaurar(this)">mostrar de novo</button>`
+            : ''}
+        </div>
+      </div>`).join('')}</div>` : ''}` : '';
+
+  el.innerHTML = lista + rodape;
+}
+
+async function postar(rota, corpo) {
+  const r = await fetch(`${API}/central/noticias/${rota}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo)
+  });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+}
+
+window.centralRejeitar = async btn => {
+  btn.closest('.central-noticia').style.opacity = '0.3';
+  try {
+    await postar('rejeitar', { link: btn.dataset.link, titulo: btn.dataset.titulo });
+    await carregarNoticias(false);
+  } catch (e) { btn.closest('.central-noticia').style.opacity = '1'; alertaErro(e); }
+};
+
+window.centralRestaurar = async btn => {
+  try {
+    await postar('restaurar', { link: btn.dataset.link });
+    await carregarNoticias(false);
+  } catch (e) { alertaErro(e); }
+};
+
+window.centralToggleOcultas = () => { mostrarOcultas = !mostrarOcultas; desenharNoticias(); };
+
+function alertaErro(e) {
+  document.getElementById('central-noticias-aviso').innerHTML =
+    `<span class="central-erro">não foi possível salvar: ${esc(e.message)}</span>`;
 }
 
 async function carregarNoticias(forcar) {
@@ -167,5 +224,5 @@ export function carregarTudoCentral(forcar = false) {
   carregarNoticias(forcar);
 }
 
-window.centralCategoria = id => { categoriaAtiva = id; desenharNoticias(); };
+window.centralCategoria = id => { categoriaAtiva = id; mostrarOcultas = false; desenharNoticias(); };
 window.centralAtualizar = () => carregarTudoCentral(true);

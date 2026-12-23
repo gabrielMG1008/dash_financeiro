@@ -30,3 +30,6 @@ teste.py
 Back_end/data/__pycache__/
 # Cache da Central (clima, indicadores, notícias)
 Back_end/paineis/central/cache/
+
+# Notícias marcadas como "não me interessa" (pessoal, muda todo dia)
+Back_end/paineis/central/preferencias/rejeitadas.json

@@ -47,7 +47,8 @@ NOMES_CATEGORIA = {
     "ciencia":   "Ciência e tecnologia",
 }
 
-MAX_POR_CATEGORIA = 8
+MAX_POR_CATEGORIA = 8           # quantas aparecem na tela, depois do filtro
+MAX_BRUTO         = 40          # quantas guardar por categoria antes do filtro
 JANELA_HORAS      = 36          # notícia mais velha que isso não entra
 CABECALHO         = {"User-Agent": "Mozilla/5.0 (dash_financeiro; leitor RSS pessoal)"}
 
@@ -117,7 +118,7 @@ def buscar_noticias() -> dict:
                 continue
             vistos.add(k)
             escolhidos.append({**i, "publicado": i["publicado"].isoformat() if i["publicado"] else None})
-            if len(escolhidos) >= MAX_POR_CATEGORIA:
+            if len(escolhidos) >= MAX_BRUTO:
                 break
 
         saida["categorias"].append({
