@@ -1,6 +1,18 @@
 {
-  "_como_usar": "palavras_bloqueadas: qualquer notícia cujo título contenha uma destas palavras/expressões é ocultada (maiúsculas e acentos não importam). regioes_g1_permitidas: seções regionais do g1 que podem aparecer (o resto é ocultado). semelhanca_rejeitada: de 0 a 1; quanto menor, mais o botão 'não me interessa' esconde notícias parecidas.",
+  "_como_usar": "palavras_bloqueadas: qualquer notícia cujo título contenha uma destas palavras/expressões é ocultada (maiúsculas e acentos não importam). regioes_g1_permitidas: seções regionais do g1 que podem aparecer; 'sp' libera todo o estado, 'sp/sao-paulo' só a Grande SP (o resto é ocultado). cidades_prioridade: notícias que citam estas cidades sobem para o topo de qualquer categoria. semelhanca_rejeitada: de 0 a 1; quanto menor, mais o botão 'não me interessa' esconde notícias parecidas.",
   "palavras_bloqueadas": [],
-  "regioes_g1_permitidas": ["sp/sao-paulo"],
+  "regioes_g1_permitidas": [
+    "sp"
+  ],
+  "cidades_prioridade": [
+    "Itapevi",
+    "Barueri",
+    "Alphaville",
+    "Santana de Parnaíba",
+    "Cotia",
+    "Jandira",
+    "Osasco",
+    "Carapicuíba"
+  ],
   "semelhanca_rejeitada": 0.45
 }

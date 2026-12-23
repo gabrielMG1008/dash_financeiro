@@ -168,6 +168,8 @@
 
 .central-ocultas { padding: 6px 4px 0; }
 
+.central-local { color: var(--accent); }
+
 .central-oculta { padding: 6px 0; }
 .central-oculta a { font-size: 12px; color: #a1a1aa; text-decoration: none; }
 .central-oculta a:hover { text-decoration: underline; }

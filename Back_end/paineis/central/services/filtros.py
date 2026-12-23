@@ -28,7 +28,9 @@ _lock = threading.Lock()
 
 FILTROS_PADRAO = {
     "palavras_bloqueadas": [],
-    "regioes_g1_permitidas": ["sp/sao-paulo"],
+    "regioes_g1_permitidas": ["sp"],
+    "cidades_prioridade": ["Itapevi", "Barueri", "Alphaville", "Santana de Parnaíba",
+                           "Cotia", "Jandira", "Osasco", "Carapicuíba"],
     "semelhanca_rejeitada": 0.45,
 }
 
@@ -157,7 +159,7 @@ def filtrar(categorias: list[dict], max_por_categoria: int) -> list[dict]:
         if RE_URL_VIDEO.search(link):
             return "vídeo ou áudio"
         m = RE_G1_REGIAO.search(link)
-        if m and f"{m.group(1)}/{m.group(2)}".lower() not in regioes:
+        if m and not any(f"{m.group(1)}/{m.group(2)}".lower().startswith(r) for r in regioes):
             return f"notícia regional ({m.group(1).upper()} · {m.group(2).replace('-', ' ')})"
         t = _sem_acento(titulo.lower())
         for p in bloq:
@@ -203,6 +205,27 @@ def filtrar(categorias: list[dict], max_por_categoria: int) -> list[dict]:
             else:
                 cat["ocultas"].append({**q, "motivo": "\"quem é\" sem notícia que explique o contexto"})
 
+    # 3ª passada: preferência para a sua região
+    cidades = [_sem_acento(c.lower()) for c in prefs.get("cidades_prioridade", []) if c.strip()]
+
+    def prioridade(n: dict) -> int:
+        texto = _sem_acento(f"{n['titulo']} {n.get('resumo', '')}".lower())
+        if any(re.search(rf"\b{re.escape(c)}\b", texto) for c in cidades):
+            n["local"] = "sua cidade"
+            return 0
+        m = RE_G1_REGIAO.search(n["link"])
+        if m and m.group(1).lower() == "sp":
+            n["local"] = "SP"
+            return 1
+        return 2
+
     for cat in categorias:
+        # sort estável: dentro de cada nível continua a ordem por horário
+        # Nas outras categorias só a sua cidade sobe (SP marcado, mas sem passar na
+        # frente de notícia nacional); em "São Paulo e região", cidade e depois SP.
+        if cat["id"] == "regiao":
+            cat["noticias"].sort(key=prioridade)
+        else:
+            cat["noticias"].sort(key=lambda n: 0 if prioridade(n) == 0 else 1)
         cat["noticias"] = cat["noticias"][:max_por_categoria]
     return categorias

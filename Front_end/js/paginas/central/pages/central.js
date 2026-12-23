@@ -127,7 +127,7 @@ function itemNoticia(n, sub = false) {
       <a href="${linkSeguro(n.link)}" target="_blank" rel="noopener noreferrer">
         <div class="central-noticia-titulo">${sub ? '↳ ' : ''}${esc(n.titulo)}</div>
         ${n.resumo && !sub ? `<div class="central-noticia-resumo">${esc(n.resumo)}</div>` : ''}
-        <div class="central-sub">${esc(n.fonte)} · ${hora(n.publicado)}</div>
+        <div class="central-sub">${n.local ? `<span class="central-local">📍 ${esc(n.local)}</span> · ` : ''}${esc(n.fonte)} · ${hora(n.publicado)}</div>
       </a>
       <button class="central-rejeitar" title="Não me interessa: oculta esta e as parecidas"
               data-link="${esc(n.link)}" data-titulo="${esc(n.titulo)}"

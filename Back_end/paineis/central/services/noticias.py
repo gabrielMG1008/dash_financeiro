@@ -20,6 +20,9 @@ FEEDS = {
         ("Agência Brasil", "https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml"),
         ("BBC Brasil",    "https://feeds.bbci.co.uk/portuguese/rss.xml"),
     ],
+    "regiao": [
+        ("g1 SP",         "https://g1.globo.com/rss/g1/sao-paulo/"),
+    ],
     "economia": [
         ("InfoMoney",     "https://www.infomoney.com.br/feed/"),
         ("g1 Economia",   "https://g1.globo.com/rss/g1/economia/"),
@@ -41,6 +44,7 @@ FEEDS = {
 
 NOMES_CATEGORIA = {
     "destaques": "Destaques",
+    "regiao":    "São Paulo e região",
     "economia":  "Economia",
     "politica":  "Política e governo",
     "mundo":     "Notícias globais",
