@@ -1,0 +1,54 @@
+/* ══════════════════════════════
+   SIMULADORES
+══════════════════════════════ */
+.right-btn-destaque { border-color: var(--accent); color: var(--accent); }
+
+.sim-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 14px; }
+.sim-form label { display: flex; flex-direction: column; gap: 4px; font-size: 10px; color: #a1a1aa;
+  text-transform: uppercase; letter-spacing: .05em; flex: 1; min-width: 110px; }
+.sim-form input, .sim-form select {
+  background: var(--bg-card2); border: 1px solid var(--border); border-radius: 8px; color: var(--text);
+  padding: 8px 10px; font-size: 13px; font-family: inherit; text-transform: none; letter-spacing: 0;
+}
+.sim-form input:focus, .sim-form select:focus { outline: none; border-color: var(--accent); }
+.sim-check { flex-direction: row !important; align-items: center; text-transform: none !important; font-size: 12px !important; }
+.sim-qtd { display: flex; }
+.sim-qtd input { width: 70px; text-align: center; border-radius: 0; }
+.sim-qtd button { background: var(--bg-card2); border: 1px solid var(--border); color: var(--text);
+  width: 32px; cursor: pointer; font-size: 15px; }
+.sim-qtd button:first-child { border-radius: 8px 0 0 8px; }
+.sim-qtd button:last-child  { border-radius: 0 8px 8px 0; }
+
+.sim-aviso { display: flex; gap: 10px; align-items: flex-start; font-size: 12.5px; color: #d4d4d8; line-height: 1.5;
+  border-left: 3px solid var(--c); background: var(--bg-card2); border-radius: 6px; padding: 8px 12px; margin-bottom: 6px; }
+.sim-aviso span { color: var(--c); font-weight: 700; }
+.sim-aviso b { color: var(--text); }
+
+.sim-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin: 12px 0; }
+.sim-card { background: var(--bg-card2); border-radius: 10px; padding: 10px 12px; }
+.sim-rot { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: #a1a1aa; }
+.sim-val { font-family: 'DM Mono', monospace; font-size: 18px; color: var(--text); margin: 2px 0; }
+.sim-sub { font-size: 10.5px; color: #a1a1aa; }
+.sim-seta { color: var(--text-muted); margin: 0 2px; }
+.sim-linha { font-size: 12.5px; color: #d4d4d8; margin: 4px 0; }
+.sim-linha b { color: var(--text); }
+.sim-secao { font-size: 13px; font-weight: 600; color: var(--text); margin: 14px 0 6px; display: flex; gap: 12px; align-items: center; }
+
+.sim-legenda { font-size: 10px; font-weight: 400; color: #a1a1aa; display: flex; gap: 8px; align-items: center; }
+.sim-legenda i { display: inline-block; width: 14px; height: 6px; border-radius: 3px; margin-right: 3px; }
+.l-antes { background: #52525b; } .l-depois { background: var(--accent); }
+
+.sim-peso { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+.sim-peso-nome { font-size: 11px; color: var(--text); width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sim-barra { flex: 1; position: relative; height: 10px; background: var(--bg-card2); border-radius: 5px; overflow: hidden; }
+.sim-barra div { position: absolute; left: 0; height: 50%; border-radius: 3px; }
+.sim-barra-antes  { top: 0;   background: #52525b; }
+.sim-barra-depois { bottom: 0; background: var(--accent); }
+.sim-peso-val { font-family: 'DM Mono', monospace; font-size: 10.5px; color: #a1a1aa; width: 120px; text-align: right; }
+.sim-peso-val b { color: var(--text); }
+
+.sim-tabela { width: 100%; border-collapse: collapse; font-size: 12px; }
+.sim-tabela th { font-size: 10px; font-weight: 500; color: #a1a1aa; text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--border); }
+.sim-tabela td { text-align: right; padding: 6px 8px; color: var(--text); font-family: 'DM Mono', monospace; border-bottom: 1px solid var(--border); }
+.sim-tabela th:first-child, .sim-tabela td:first-child { text-align: left; }
+.sim-alerta td { color: var(--warn); }
