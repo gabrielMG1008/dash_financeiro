@@ -9,13 +9,14 @@ from Back_end.paineis.central.services.cache import com_cache
 from Back_end.paineis.central.services.clima import buscar_clima
 from Back_end.paineis.central.services.indicadores import buscar_indicadores
 from Back_end.paineis.central.services.noticias import buscar_noticias, MAX_POR_CATEGORIA
-from Back_end.paineis.central.services import filtros
+from Back_end.paineis.central.services import filtros, briefing
+from Back_end.paineis.central.services.ia import provedores_configurados
 import copy
 
 bp = Blueprint("central", __name__)
 
 # Prazo de validade de cada bloco, em minutos
-TTL = {"clima": 30, "indicadores": 60, "noticias": 60}
+TTL = {"clima": 30, "indicadores": 60, "noticias": 60, "ia": 180}
 
 
 def _forcar() -> bool:
@@ -40,6 +41,40 @@ def noticias():
     if bloco.get("dados"):
         bloco["dados"]["categorias"] = filtros.filtrar(bloco["dados"]["categorias"], MAX_POR_CATEGORIA)
     return jsonify(bloco)
+
+
+def _noticias_filtradas() -> list[dict]:
+    bloco = copy.deepcopy(com_cache("noticias", TTL["noticias"], buscar_noticias))
+    if not bloco.get("dados"):
+        raise RuntimeError(bloco.get("erro") or "sem notícias")
+    return filtros.filtrar(bloco["dados"]["categorias"], MAX_POR_CATEGORIA)
+
+
+def _sem_chave():
+    return jsonify({"sem_chave": True, "dados": None, "coletado_em": None,
+                    "desatualizado": False, "erro": None})
+
+
+# ── Fase 2: IA ───────────────────────────────────────────
+# Cada resposta fica guardada 3 h (ou até "Gerar de novo"): poucas chamadas por dia,
+# bem dentro do plano grátis.
+@bp.route("/resumo-ia")
+def resumo_ia():
+    if not provedores_configurados():
+        return _sem_chave()
+    return jsonify(com_cache("resumo_ia", TTL["ia"],
+                             lambda: briefing.gerar_resumo_do_dia(_noticias_filtradas()), _forcar()))
+
+
+@bp.route("/explicar")
+def explicar():
+    cat = request.args.get("categoria", "")
+    if not cat.isidentifier():
+        return jsonify({"erro": "categoria inválida"}), 400
+    if not provedores_configurados():
+        return _sem_chave()
+    return jsonify(com_cache(f"explicar_{cat}", TTL["ia"],
+                             lambda: briefing.explicar_categoria(_noticias_filtradas(), cat), _forcar()))
 
 
 @bp.route("/noticias/rejeitar", methods=["POST"])

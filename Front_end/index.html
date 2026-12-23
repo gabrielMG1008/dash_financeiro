@@ -40,6 +40,17 @@
       </div>
     </div>
 
+    <div class="chart-card" id="central-resumo-card">
+      <div class="central-cabecalho">
+        <div class="chart-title" style="margin:0;"><span class="chart-title-dot" style="background:#a78bfa;"></span>Resumo do dia</div>
+        <div style="display:flex;gap:10px;align-items:baseline;">
+          <div id="central-resumo-aviso"></div>
+          <button class="central-link-btn" onclick="centralGerarResumo()">gerar de novo</button>
+        </div>
+      </div>
+      <div id="central-resumo"><div class="loading"><span class="spinner"></span>a IA está lendo as notícias…</div></div>
+    </div>
+
     <div class="chart-card">
       <div class="central-cabecalho">
         <div class="chart-title" style="margin:0;"><span class="chart-title-dot"></span>Clima na região</div>
@@ -62,6 +73,7 @@
         <div id="central-noticias-aviso"></div>
       </div>
       <div class="central-categorias" id="central-categorias"></div>
+      <div id="central-explicacao"></div>
       <div id="central-noticias"><div class="loading"><span class="spinner"></span>lendo os jornais…</div></div>
     </div>
 

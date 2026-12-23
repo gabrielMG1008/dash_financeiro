@@ -14,7 +14,15 @@ from datetime import datetime, timedelta
 
 PASTA_CACHE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cache")
 
-_lock = threading.Lock()
+# Uma trava por bloco: a IA (que demora) não segura o clima, e o resumo da IA
+# pode ler o cache de notícias por dentro sem travar a si mesmo.
+_locks: dict[str, threading.Lock] = {}
+_locks_guard = threading.Lock()
+
+
+def _lock_de(nome: str) -> threading.Lock:
+    with _locks_guard:
+        return _locks.setdefault(nome, threading.Lock())
 
 
 def _caminho(nome: str) -> str:
@@ -42,7 +50,7 @@ def com_cache(nome: str, ttl_min: int, buscar, forcar: bool = False) -> dict:
     Devolve {"dados": ..., "coletado_em": "ISO", "desatualizado": bool, "erro": str|None}.
     buscar() é chamada só quando o cache venceu (ou forcar=True).
     """
-    with _lock:
+    with _lock_de(nome):
         salvo = _ler(nome)
         agora = datetime.now()
 

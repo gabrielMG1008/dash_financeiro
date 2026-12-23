@@ -189,6 +189,86 @@
   margin-bottom: 3px;
 }
 
+/* ── IA ── */
+.central-ia-manchete {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+
+.central-ia-item {
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.central-ia-titulo {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.central-ia-cat {
+  font-size: 10px;
+  font-weight: 500;
+  color: #a1a1aa;
+  background: var(--bg-card2);
+  border-radius: 999px;
+  padding: 2px 8px;
+  margin-left: 6px;
+}
+
+.central-ia-linha {
+  font-size: 12px;
+  color: #d4d4d8;
+  line-height: 1.5;
+  margin-bottom: 4px;
+}
+
+.central-ia-linha b {
+  color: #a1a1aa;
+  font-weight: 500;
+  margin-right: 4px;
+}
+
+.central-ia-interp {
+  border-left: 2px solid #a78bfa;
+  padding-left: 10px;
+  margin: 6px 0;
+}
+
+.central-ia-nota { margin-top: 8px; font-style: italic; }
+
+.central-fonte { color: var(--accent); text-decoration: none; }
+.central-fonte:hover { text-decoration: underline; }
+
+.central-explicar {
+  background: none;
+  border: 1px dashed #a78bfa;
+  color: #c4b5fd;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 11px;
+  cursor: pointer;
+  font-family: inherit;
+  margin-bottom: 6px;
+}
+
+.central-explicacao-box {
+  background: var(--bg-card2);
+  border-radius: 10px;
+  padding: 4px 14px 10px;
+  margin-bottom: 10px;
+}
+
+.central-sub code {
+  background: var(--bg-card2);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
 @media (max-width: 1100px) {
   .central-clima-grid   { grid-template-columns: repeat(3, 1fr); }
   .central-indicadores  { grid-template-columns: repeat(3, 1fr); }

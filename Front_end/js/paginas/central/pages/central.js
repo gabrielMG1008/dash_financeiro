@@ -118,6 +118,84 @@ async function carregarIndicadores(forcar) {
   }
 }
 
+// ── IA: resumo do dia e explicação por categoria ─────────
+const SEM_CHAVE_HTML = `
+  <div class="central-sub" style="line-height:1.6;">
+    Para ativar o resumo explicado, crie o arquivo <code>.env</code> na pasta do projeto
+    (use o <code>.env.example</code> como modelo) com a sua chave grátis do Gemini:
+    <code>GEMINI_API_KEY=sua_chave</code>. Depois reinicie o dash.
+  </div>`;
+
+function itensIA(itens) {
+  if (!itens?.length) return '<div class="central-sub">A IA não achou nada com efeito prático para explicar agora.</div>';
+  return itens.map(it => `
+    <div class="central-ia-item">
+      <div class="central-ia-titulo">${esc(it.titulo)}
+        ${it.categoria ? `<span class="central-ia-cat">${esc(it.categoria)}</span>` : ''}</div>
+      <div class="central-ia-linha"><b>O que aconteceu</b> ${esc(it.o_que_aconteceu)}</div>
+      <div class="central-ia-interp">
+        <div class="central-ia-linha"><b>Quem é afetado</b> ${esc(it.quem_e_afetado)}</div>
+        <div class="central-ia-linha"><b>Impacto no dia a dia</b> ${esc(it.impacto)}</div>
+        ${it.oportunidade ? `<div class="central-ia-linha"><b>Como se beneficiar</b> ${esc(it.oportunidade)}</div>` : ''}
+      </div>
+      <div class="central-sub">Fontes: ${it.fontes.map(f =>
+        `<a class="central-fonte" href="${linkSeguro(f.link)}" target="_blank" rel="noopener noreferrer" title="${esc(f.titulo)}">${esc(f.fonte)}</a>`
+      ).join(' · ')}</div>
+    </div>`).join('') +
+    '<div class="central-sub central-ia-nota">Fato em cima; o trecho com a barra lateral é interpretação da IA a partir das notícias, não recomendação de investimento.</div>';
+}
+
+async function carregarResumoIA(forcar) {
+  const el = document.getElementById('central-resumo');
+  if (forcar) el.innerHTML = '<div class="loading"><span class="spinner"></span>a IA está lendo as notícias…</div>';
+  try {
+    const b = await getBloco('resumo-ia', forcar);
+    const avisoEl = document.getElementById('central-resumo-aviso');
+    if (b.sem_chave) { avisoEl.innerHTML = ''; el.innerHTML = SEM_CHAVE_HTML; return; }
+    avisoEl.innerHTML = b.coletado_em
+      ? aviso(b).replace('coletado', `gerado por ${esc(b.dados?.servico || 'IA')}`)
+      : '';
+    if (!b.dados) { el.innerHTML = `<div class="error-state">A IA não respondeu: ${esc(b.erro)}</div>`; return; }
+    el.innerHTML = (b.dados.manchete ? `<div class="central-ia-manchete">${esc(b.dados.manchete)}</div>` : '')
+                 + itensIA(b.dados.itens);
+  } catch (e) {
+    el.innerHTML = `<div class="error-state">Erro no resumo: ${esc(e.message)}</div>`;
+  }
+}
+
+const explicacoes = {};   // categoria → resposta já carregada nesta sessão
+
+function desenharExplicacao() {
+  const el = document.getElementById('central-explicacao');
+  const nome = (noticiasCache?.dados?.categorias || []).find(c => c.id === categoriaAtiva)?.nome || '';
+  const e = explicacoes[categoriaAtiva];
+  if (categoriaAtiva === 'destaques') { el.innerHTML = ''; return; }   // destaques já tem o resumo do dia
+  if (!e) {
+    el.innerHTML = `<button class="central-explicar" onclick="centralExplicar()">✨ Explicar ${esc(nome)}</button>`;
+    return;
+  }
+  if (e.carregando) { el.innerHTML = '<div class="loading"><span class="spinner"></span>explicando…</div>'; return; }
+  if (e.sem_chave)  { el.innerHTML = SEM_CHAVE_HTML; return; }
+  if (!e.dados)     { el.innerHTML = `<div class="error-state">A IA não respondeu: ${esc(e.erro)}</div>`; return; }
+  el.innerHTML = `<div class="central-explicacao-box">${itensIA(e.dados.itens)}
+    <button class="central-link-btn" onclick="centralExplicar(true)">explicar de novo</button></div>`;
+}
+
+window.centralExplicar = async (forcar = false) => {
+  const cat = categoriaAtiva;
+  explicacoes[cat] = { carregando: true };
+  desenharExplicacao();
+  try {
+    const r = await fetch(`${API}/central/explicar?categoria=${encodeURIComponent(cat)}${forcar ? '&atualizar=1' : ''}`);
+    explicacoes[cat] = r.ok ? await r.json() : { erro: `HTTP ${r.status}` };
+  } catch (e) {
+    explicacoes[cat] = { erro: e.message };
+  }
+  if (cat === categoriaAtiva) desenharExplicacao();
+};
+
+window.centralGerarResumo = () => carregarResumoIA(true);
+
 // ── Notícias ─────────────────────────────────────────────
 let mostrarOcultas = false;
 
@@ -168,6 +246,7 @@ function desenharNoticias() {
       </div>`).join('')}</div>` : ''}` : '';
 
   el.innerHTML = lista + rodape;
+  desenharExplicacao();
 }
 
 async function postar(rota, corpo) {
@@ -221,7 +300,8 @@ export function carregarTudoCentral(forcar = false) {
   carregarSaudacao();
   carregarClima(forcar);
   carregarIndicadores(forcar);
-  carregarNoticias(forcar);
+  // o resumo da IA usa as notícias já coletadas: espera elas chegarem
+  carregarNoticias(forcar).then(() => carregarResumoIA(false));
 }
 
 window.centralCategoria = id => { categoriaAtiva = id; mostrarOcultas = false; desenharNoticias(); };
