@@ -219,6 +219,21 @@ def filtrar(categorias: list[dict], max_por_categoria: int) -> list[dict]:
             return 1
         return 2
 
+    # Destaques = o que os feeds gerais trouxeram + as 2 primeiras de cada categoria.
+    # Assim ela nunca fica vazia só porque o feed geral veio cheio de vídeo/regional.
+    dest = next((c for c in categorias if c["id"] == "destaques"), None)
+    if dest is not None:
+        ja = {_sem_acento(n["titulo"].lower())[:80] for n in dest["noticias"]}
+        for cat in categorias:
+            if cat is dest:
+                continue
+            ordenadas = sorted(cat["noticias"], key=lambda n: 0 if prioridade(n) == 0 else 1)
+            for n in ordenadas[:2]:
+                k = _sem_acento(n["titulo"].lower())[:80]
+                if k not in ja:
+                    ja.add(k)
+                    dest["noticias"].append({**n, "categoria": cat["nome"]})
+
     for cat in categorias:
         # sort estável: dentro de cada nível continua a ordem por horário
         # Nas outras categorias só a sua cidade sobe (SP marcado, mas sem passar na
