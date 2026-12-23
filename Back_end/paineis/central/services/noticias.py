@@ -28,6 +28,15 @@ FEEDS = {
         ("g1 Economia",   "https://g1.globo.com/rss/g1/economia/"),
         ("Agência Brasil", "https://agenciabrasil.ebc.com.br/rss/economia/feed.xml"),
     ],
+    "negocios": [
+        ("InfoMoney Negócios", "https://www.infomoney.com.br/negocios/feed/"),
+        ("Exame Negócios",     "https://exame.com/negocios/feed/"),
+    ],
+    "tecnologia": [
+        ("g1 Tecnologia",  "https://g1.globo.com/rss/g1/tecnologia/"),
+        ("Tecnoblog",      "https://tecnoblog.net/feed/"),
+        ("Olhar Digital",  "https://olhardigital.com.br/feed/"),
+    ],
     "politica": [
         ("g1 Política",   "https://g1.globo.com/rss/g1/politica/"),
         ("Agência Brasil", "https://agenciabrasil.ebc.com.br/rss/politica/feed.xml"),
@@ -38,7 +47,6 @@ FEEDS = {
     ],
     "ciencia": [
         ("g1 Ciência",    "https://g1.globo.com/rss/g1/ciencia-e-saude/"),
-        ("g1 Tecnologia", "https://g1.globo.com/rss/g1/tecnologia/"),
     ],
 }
 
@@ -48,7 +56,9 @@ NOMES_CATEGORIA = {
     "economia":  "Economia",
     "politica":  "Política e governo",
     "mundo":     "Notícias globais",
-    "ciencia":   "Ciência e tecnologia",
+    "negocios":   "Negócios",
+    "tecnologia": "Tecnologia",
+    "ciencia":    "Ciência e saúde",
 }
 
 MAX_POR_CATEGORIA = 8           # quantas aparecem na tela, depois do filtro

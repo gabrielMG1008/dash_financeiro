@@ -10,6 +10,7 @@ import { carregarDividendosDetalhado } from '../components/dividendosDetalhado.j
 import { carregarDividendosEvolucao } from '../components/dividendosEvolucaoChart.js';
 import { carregarBolaDeNeveAside } from '../components/bolaDeNeveModal.js';
 import { carregarReservaEmergencia, carregarReservaAside } from '../components/reservaEmergencia.js';
+import { carregarComparativo, carregarRisco, carregarRendaFixa } from '../components/comparativoRisco.js';
 
 export function carregarTudoInvest() {
   carregarResumoInvest();
@@ -20,4 +21,7 @@ export function carregarTudoInvest() {
   carregarDividendosDetalhado();
   carregarDividendosEvolucao();
   carregarReservaEmergencia(); 
+  carregarComparativo();
+  carregarRisco();
+  carregarRendaFixa();
 }

@@ -295,13 +295,37 @@ async function carregarNoticias(forcar) {
   }
 }
 
+// ── Seus ativos nas notícias ─────────────────────────────
+async function carregarMeusAtivos() {
+  const el = document.getElementById('central-ativos');
+  try {
+    const r = await fetch(`${API}/central/meus-ativos`);
+    const d = await r.json();
+    if (d.erro && !d.ativos?.length) { el.innerHTML = `<div class="central-sub">indisponível: ${esc(d.erro)}</div>`; return; }
+    const com = d.ativos.filter(a => a.noticias.length);
+    const sem = d.ativos.filter(a => !a.noticias.length).map(a => a.ticker);
+    el.innerHTML = (com.length ? com.map(a => `
+        <div class="central-ativo">
+          <span class="central-ativo-ticker">${esc(a.ticker)}</span>
+          <div style="flex:1;min-width:0;">${a.noticias.map(n => `
+            <a class="central-ativo-noticia" href="${linkSeguro(n.link)}" target="_blank" rel="noopener noreferrer">
+              ${esc(n.titulo)} <span class="central-sub">· ${esc(n.fonte)} · ${hora(n.publicado)}</span></a>`).join('')}
+          </div>
+        </div>`).join('')
+      : '<div class="central-sub">Nenhuma notícia sobre os seus ativos nos jornais de hoje.</div>')
+      + (sem.length && com.length ? `<div class="central-sub" style="margin-top:6px;">Sem notícias hoje: ${esc(sem.join(', '))}</div>` : '');
+  } catch (e) {
+    el.innerHTML = `<div class="central-sub">indisponível: ${esc(e.message)}</div>`;
+  }
+}
+
 // ── Entrada ──────────────────────────────────────────────
 export function carregarTudoCentral(forcar = false) {
   carregarSaudacao();
   carregarClima(forcar);
   carregarIndicadores(forcar);
   // o resumo da IA usa as notícias já coletadas: espera elas chegarem
-  carregarNoticias(forcar).then(() => carregarResumoIA(false));
+  carregarNoticias(forcar).then(() => { carregarResumoIA(false); carregarMeusAtivos(); });
 }
 
 window.centralCategoria = id => { categoriaAtiva = id; mostrarOcultas = false; desenharNoticias(); };

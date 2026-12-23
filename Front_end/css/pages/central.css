@@ -189,6 +189,31 @@
   margin-bottom: 3px;
 }
 
+/* ── Seus ativos ── */
+.central-ativo {
+  display: flex;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.central-ativo:last-of-type { border-bottom: none; }
+
+.central-ativo-ticker {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--accent);
+  min-width: 64px;
+}
+
+.central-ativo-noticia {
+  display: block;
+  font-size: 12px;
+  color: var(--text);
+  text-decoration: none;
+  margin-bottom: 4px;
+}
+.central-ativo-noticia:hover { color: var(--accent); }
+
 /* ── IA ── */
 .central-ia-manchete {
   font-size: 15px;

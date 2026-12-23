@@ -155,3 +155,35 @@ def desempenho():
         return jsonify(desempenho_por_ativo())
     except Exception as e:
         return jsonify({"erro": str(e)}), 500
+
+# ── Fase 3: comparativo com índices e risco ──────────────
+from Back_end.paineis.investimento.routes.investimento.comparativo_service import comparar_carteira
+from Back_end.paineis.investimento.routes.investimento.risco_service import risco_carteira
+from Back_end.paineis.investimento.routes.investimento.renda_fixa_service import renda_fixa_vs_cdi
+
+
+@bp.route("/comparativo")
+def comparativo():
+    """Sua carteira x CDI, IPCA e Ibovespa com o mesmo dinheiro nas mesmas datas."""
+    try:
+        return jsonify(comparar_carteira())
+    except Exception as e:
+        return jsonify({"erro": str(e)}), 500
+
+
+@bp.route("/risco")
+def risco():
+    """Concentração, volatilidade e maior queda dos últimos 12 meses."""
+    try:
+        return jsonify(risco_carteira())
+    except Exception as e:
+        return jsonify({"erro": str(e)}), 500
+
+
+@bp.route("/renda-fixa")
+def renda_fixa():
+    """Renda fixa e Tesouro x CDI, pelos extratos de custódia mensais."""
+    try:
+        return jsonify(renda_fixa_vs_cdi())
+    except Exception as e:
+        return jsonify({"erro": str(e)}), 500

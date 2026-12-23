@@ -77,6 +77,22 @@ def explicar():
                              lambda: briefing.explicar_categoria(_noticias_filtradas(), cat), _forcar()))
 
 
+# ── Fase 3: notícias dos seus ativos (busca local) ───────
+@bp.route("/meus-ativos")
+def meus_ativos():
+    from Back_end.paineis.investimento.routes.investimento.carteira_service import cotas_por_ativo
+    from Back_end.paineis.central.services.meus_ativos import noticias_dos_ativos
+    try:
+        tickers = [t for t, c in cotas_por_ativo().items() if (c.get("cotas_atuais") or 0) > 0]
+        bloco = com_cache("noticias", TTL["noticias"], buscar_noticias)
+        if not bloco.get("dados"):
+            return jsonify({"ativos": [], "erro": bloco.get("erro")})
+        return jsonify({"ativos": noticias_dos_ativos(tickers, bloco["dados"]["categorias"]),
+                        "coletado_em": bloco["coletado_em"]})
+    except Exception as e:
+        return jsonify({"ativos": [], "erro": str(e)}), 500
+
+
 @bp.route("/noticias/rejeitar", methods=["POST"])
 def noticias_rejeitar():
     d = request.get_json(silent=True) or {}

@@ -1,5 +1,5 @@
 {
-  "_como_usar": "palavras_bloqueadas: qualquer notícia cujo título contenha uma destas palavras/expressões é ocultada (maiúsculas e acentos não importam). regioes_g1_permitidas: seções regionais do g1 que podem aparecer; 'sp' libera todo o estado, 'sp/sao-paulo' só a Grande SP (o resto é ocultado). cidades_prioridade: notícias que citam estas cidades sobem para o topo de qualquer categoria. semelhanca_rejeitada: de 0 a 1; quanto menor, mais o botão 'não me interessa' esconde notícias parecidas.",
+  "_como_usar": "palavras_bloqueadas: qualquer notícia cujo título contenha uma destas palavras/expressões é ocultada (maiúsculas e acentos não importam). regioes_g1_permitidas: seções regionais do g1 que podem aparecer; 'sp' libera todo o estado, 'sp/sao-paulo' só a Grande SP (o resto é ocultado). cidades_prioridade: notícias que citam estas cidades sobem para o topo de qualquer categoria. semelhanca_rejeitada: de 0 a 1; quanto menor, mais o botão 'não me interessa' esconde notícias parecidas. categorias_prioridade: categorias que entram primeiro (e com mais notícias) em Destaques e no Resumo do dia; use os ids: regiao, economia, negocios, tecnologia, politica, mundo, ciencia.",
   "palavras_bloqueadas": [],
   "regioes_g1_permitidas": [
     "sp"
@@ -14,5 +14,10 @@
     "Osasco",
     "Carapicuíba"
   ],
-  "semelhanca_rejeitada": 0.45
+  "semelhanca_rejeitada": 0.45,
+  "categorias_prioridade": [
+    "economia",
+    "negocios",
+    "tecnologia"
+  ]
 }

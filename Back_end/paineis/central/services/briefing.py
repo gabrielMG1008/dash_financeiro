@@ -11,7 +11,8 @@ from Back_end.paineis.central.services.ia import perguntar_json
 
 SISTEMA = """Você é a Central de Inteligência pessoal do Gabriel, que mora na região oeste da Grande São Paulo
 (Itapevi, Barueri, Alphaville, Santana de Parnaíba, Cotia, Jandira). Ele investe em FIIs, ações brasileiras e renda fixa
-(CDB, Selic, CDI) e se interessa por economia, política que afete o bolso, negócios e o que acontece em SP.
+(CDB, Selic, CDI). Assuntos prioritários para ele: economia, negócios e tecnologia; depois política que afete o
+bolso e o que acontece em SP.
 
 Regras obrigatórias:
 1. Use SOMENTE as informações das notícias fornecidas. Não complete com conhecimento próprio, não invente números, datas,
@@ -28,7 +29,7 @@ Responda apenas com JSON válido."""
 
 FORMATO = """Formato da resposta:
 {"manchete": "uma frase que resume o dia",
- "itens": [{"titulo": "...", "categoria": "Economia|Política|Mundo|São Paulo|Ciência|Negócios",
+ "itens": [{"titulo": "...", "categoria": "Economia|Negócios|Tecnologia|Política|Mundo|São Paulo|Ciência",
             "o_que_aconteceu": "...", "quem_e_afetado": "...", "impacto": "...",
             "oportunidade": "..." ou null, "fontes": [1, 2]}]}"""
 
@@ -89,12 +90,19 @@ def _coletar(categorias: list[dict], ids: list[str] | None, por_cat: int) -> lis
 
 def gerar_resumo_do_dia(categorias: list[dict]) -> dict:
     # 4 por categoria (mais os "quem é" ligados a elas): pedido menor, resposta mais rápida
-    noticias = _coletar([c for c in categorias if c["id"] != "destaques"], None, 4)
+    preferidas = filtros.carregar_filtros().get("categorias_prioridade", [])
+    cats = [c for c in categorias if c["id"] != "destaques"]
+    cats.sort(key=lambda c: preferidas.index(c["id"]) if c["id"] in preferidas else len(preferidas))
+    noticias = []
+    for c in cats:   # 5 das preferidas, 3 das outras
+        noticias += [n for n in _coletar([c], None, 5 if c["id"] in preferidas else 3)
+                     if all(n["link"] != x["link"] for x in noticias)]
     if not noticias:
         raise RuntimeError("sem notícias para resumir")
     pedido = (f"Notícias de hoje (já filtradas):\n{_lista_numerada(noticias)}\n"
               f"{_contexto_preferencias()}\n"
-              "Escolha as até 6 notícias com mais efeito prático na vida e no dinheiro do Gabriel "
+              "Escolha as até 6 notícias com mais efeito prático na vida e no dinheiro do Gabriel, "
+              "dando preferência a economia, negócios e tecnologia, "
               "e explique cada uma. Junte num item só as notícias que falam do mesmo assunto.\n" + FORMATO)
     resposta, servico = perguntar_json(SISTEMA, pedido)
     return {**_montar_itens(resposta, noticias, 6), "servico": servico}

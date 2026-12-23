@@ -32,6 +32,7 @@ FILTROS_PADRAO = {
     "cidades_prioridade": ["Itapevi", "Barueri", "Alphaville", "Santana de Parnaíba",
                            "Cotia", "Jandira", "Osasco", "Carapicuíba"],
     "semelhanca_rejeitada": 0.45,
+    "categorias_prioridade": ["economia", "negocios", "tecnologia"],
 }
 
 # Palavras que não dizem nada sobre o assunto
@@ -221,18 +222,23 @@ def filtrar(categorias: list[dict], max_por_categoria: int) -> list[dict]:
 
     # Destaques = o que os feeds gerais trouxeram + as 2 primeiras de cada categoria.
     # Assim ela nunca fica vazia só porque o feed geral veio cheio de vídeo/regional.
+    # Categorias que você mais quer ver entram com 3 notícias e na frente; as outras, com 1.
     dest = next((c for c in categorias if c["id"] == "destaques"), None)
+    preferidas = [c for c in prefs.get("categorias_prioridade", [])]
     if dest is not None:
         ja = {_sem_acento(n["titulo"].lower())[:80] for n in dest["noticias"]}
-        for cat in categorias:
-            if cat is dest:
-                continue
+        outras = [c for c in categorias if c is not dest]
+        outras.sort(key=lambda c: preferidas.index(c["id"]) if c["id"] in preferidas else len(preferidas))
+        extras = []
+        for cat in outras:
             ordenadas = sorted(cat["noticias"], key=lambda n: 0 if prioridade(n) == 0 else 1)
-            for n in ordenadas[:2]:
+            for n in ordenadas[:3 if cat["id"] in preferidas else 1]:
                 k = _sem_acento(n["titulo"].lower())[:80]
                 if k not in ja:
                     ja.add(k)
-                    dest["noticias"].append({**n, "categoria": cat["nome"]})
+                    extras.append({**n, "categoria": cat["nome"]})
+        # o feed geral costuma vir com o que menos interessa: as preferidas vêm antes dele
+        dest["noticias"] = extras + dest["noticias"]
 
     for cat in categorias:
         # sort estável: dentro de cada nível continua a ordem por horário
