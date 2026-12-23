@@ -13,6 +13,7 @@
 import json
 import os
 import re
+import time
 
 import requests
 
@@ -60,7 +61,8 @@ def _json_da_resposta(texto: str) -> dict:
         return json.loads(m.group(0))
 
 
-_modelo_descoberto: str | None = None
+_modelos: list[str] = []          # descobertos, do preferido para o reserva
+_modelo_descoberto: str | None = None   # o que respondeu por último
 
 
 def _versao(nome: str) -> tuple:
@@ -69,53 +71,96 @@ def _versao(nome: str) -> tuple:
     return (int(m.group(1)), int(m.group(2) or 0)) if m else (0, 0)
 
 
-def descobrir_modelo_gemini(chave: str) -> str:
+def descobrir_modelos_gemini(chave: str, forcar: bool = False) -> list[str]:
     """
-    Pergunta ao Google quais modelos a chave pode usar e escolhe o "flash"
-    estável mais novo (rápido e com bom limite grátis). Fica guardado
-    enquanto o dash estiver aberto.
+    Pergunta ao Google quais modelos a chave pode usar. Ordem de preferência:
+    "flash" estáveis do mais novo ao mais velho, depois os "flash-lite".
+    Fica guardado enquanto o dash estiver aberto.
     """
-    global _modelo_descoberto
-    if _modelo_descoberto:
-        return _modelo_descoberto
+    global _modelos
+    if _modelos and not forcar:
+        return _modelos
     r = requests.get("https://generativelanguage.googleapis.com/v1beta/models",
                      params={"key": chave, "pageSize": 200}, timeout=30)
     r.raise_for_status()
-    evitar = ("lite", "preview", "exp", "thinking", "image", "tts", "audio", "live", "embedding", "vision")
-    candidatos = []
+    evitar = ("preview", "exp", "thinking", "image", "tts", "audio", "live", "embedding", "vision")
+    flash, lite, outros = [], [], []
     for m in r.json().get("models", []):
         nome = m.get("name", "").removeprefix("models/")
-        if "generateContent" not in m.get("supportedGenerationMethods", []):
+        if "generateContent" not in m.get("supportedGenerationMethods", []) or not nome.startswith("gemini"):
             continue
-        if "flash" in nome and not any(p in nome for p in evitar):
-            candidatos.append(nome)
-    if not candidatos:   # nenhum flash estável: aceita qualquer gemini que gere texto
-        candidatos = [m["name"].removeprefix("models/") for m in r.json().get("models", [])
-                      if "generateContent" in m.get("supportedGenerationMethods", [])
-                      and m["name"].startswith("models/gemini")]
-    if not candidatos:
+        if any(p in nome for p in evitar):
+            continue
+        if "flash" in nome:
+            (lite if "lite" in nome else flash).append(nome)
+        else:
+            outros.append(nome)
+    ordem = lambda lst: sorted(lst, key=lambda n: (_versao(n), -len(n)), reverse=True)
+    _modelos = ordem(flash) + ordem(lite) + ordem(outros)
+    if not _modelos:
         raise RuntimeError("Gemini: a chave não tem nenhum modelo de texto disponível")
-    # mais nova primeiro; nomes curtos ('gemini-3-flash') antes de variantes datadas
-    candidatos.sort(key=lambda n: (_versao(n), -len(n)), reverse=True)
-    _modelo_descoberto = candidatos[0]
-    print(f"ℹ️ Central/IA: usando o modelo {_modelo_descoberto}")
-    return _modelo_descoberto
+    print(f"ℹ️ Central/IA: modelos disponíveis, na ordem de uso: {', '.join(_modelos[:3])}")
+    return _modelos
+
+
+def _status(e: Exception) -> int | None:
+    resp = getattr(e, "response", None)
+    return resp.status_code if resp is not None else None
+
+
+def _tentar_modelo(chave: str, nome: str, sistema: str, pedido: str):
+    """Tenta um modelo até 3 vezes se o Google estiver sobrecarregado. Devolve (resposta, erro)."""
+    erro = None
+    for espera in (0, 3, 8):
+        if espera:
+            time.sleep(espera)
+        try:
+            return _gemini_chamar(chave, nome, sistema, pedido), None
+        except requests.HTTPError as e:
+            erro = e
+            if _status(e) in (500, 502, 503, 504):
+                print(f"⚠️ Central/IA: {nome} sobrecarregado ({_status(e)}), tentando de novo…")
+                continue
+            return None, e        # 404, 400, 403, 429: insistir não adianta
+        except requests.RequestException as e:   # sem internet, tempo esgotado
+            return None, e
+    return None, erro
 
 
 def _gemini(chave: str, modelo: str | None, sistema: str, pedido: str) -> dict:
+    """
+    503/500 (Google sobrecarregado): espera e tenta de novo; se continuar,
+    passa para o próximo modelo da lista. 404 (modelo aposentado): pula para
+    o próximo e, se nenhum servir, busca a lista de novo. 429 (limite grátis)
+    ou erro de chave: desiste na hora (e o Groq assume, se configurado).
+    """
     global _modelo_descoberto
-    escolhido = modelo or descobrir_modelo_gemini(chave)
-    try:
-        return _gemini_chamar(chave, escolhido, sistema, pedido)
-    except requests.HTTPError as e:
-        # 404 = nome de modelo que o Google aposentou: descobre o atual e tenta de novo
-        if e.response is not None and e.response.status_code == 404 and not modelo:
-            _modelo_descoberto = None
-            return _gemini_chamar(chave, descobrir_modelo_gemini(chave), sistema, pedido)
-        if e.response is not None and e.response.status_code == 404:
-            raise RuntimeError(f"Gemini: o modelo '{modelo}' do GEMINI_MODELO no .env não existe mais; "
-                               "apague essa linha para o dash escolher sozinho") from None
-        raise
+    erro = None
+    for rodada in (1, 2):
+        candidatos = [modelo] if modelo else descobrir_modelos_gemini(chave, forcar=(rodada == 2))[:3]
+        aposentado = False
+        for nome in candidatos:
+            resposta, erro = _tentar_modelo(chave, nome, sistema, pedido)
+            if resposta is not None:
+                _modelo_descoberto = nome
+                return resposta
+            st = _status(erro)
+            if st == 404:
+                aposentado = True
+                continue
+            if st in (500, 502, 503, 504):
+                continue
+            raise erro
+        if modelo or not aposentado:
+            break
+
+    if modelo and _status(erro) == 404:
+        raise RuntimeError(f"Gemini: o modelo '{modelo}' do GEMINI_MODELO no .env não existe mais; "
+                           "apague essa linha para o dash escolher sozinho")
+    if _status(erro) in (500, 502, 503, 504):
+        raise RuntimeError("Gemini: servidores do Google sobrecarregados agora; "
+                           "tente 'gerar de novo' em alguns minutos")
+    raise erro
 
 
 def _gemini_chamar(chave: str, modelo: str, sistema: str, pedido: str) -> dict:
