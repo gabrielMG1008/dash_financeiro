@@ -28,3 +28,22 @@ td .cr-sub, .cr-tabela .cr-sub { display: block; }
 .cr-barra-valor { font-family: 'DM Mono', monospace; font-size: 11px; color: #a1a1aa; width: 44px; text-align: right; }
 
 @media (max-width: 1100px) { .cr-grid { grid-template-columns: 1fr; } }
+
+/* ── textos explicativos dos modais ── */
+.cr-explica {
+  background: var(--bg-card2);
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+}
+.cr-explica p { font-size: 12.5px; line-height: 1.6; color: #d4d4d8; margin: 0 0 8px; }
+.cr-explica p:last-child { margin-bottom: 0; }
+.cr-explica b { color: var(--text); }
+.cr-explica-titulo {
+  font-size: 10px; text-transform: uppercase; letter-spacing: .06em;
+  color: #a78bfa; margin-bottom: 8px;
+}
+.cr-explica-uso { border-top: 1px solid var(--border); padding-top: 8px; }
+.cr-secao { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+.cr-detalhes summary { font-size: 11px; color: var(--accent); cursor: pointer; }
+.cr-detalhe-tipo { font-size: 11px; color: var(--text); margin-top: 8px; }

@@ -14,6 +14,7 @@ import { mostrarGrafico, mostrarRelatorio, fecharModal } from './paginas/pessoal
 import { carregarTudoInvest } from './paginas/investimento/pages/investimentos.js';
 import { carregarBolaDeNeveAside, abrirModalBolaDeNeve, fecharModalBolaDeNeve } from './paginas/investimento/components/bolaDeNeveModal.js';
 import { abrirModalAportes, abrirModalDesempenho, abrirModalReserva } from './paginas/investimento/components/investModais.js';
+import { abrirModalComparativo, abrirModalRisco } from './paginas/investimento/components/comparativoRisco.js';
 import { carregarReservaEmergencia, carregarReservaAside } from './paginas/investimento/components/reservaEmergencia.js';
 
 // ── Central de Inteligência ────────────
@@ -78,6 +79,8 @@ window.fecharModalBolaDeNeve       = fecharModalBolaDeNeve;
 window.abrirModalAportes           = abrirModalAportes;
 window.abrirModalDesempenho        = abrirModalDesempenho;
 window.abrirModalReserva           = abrirModalReserva;
+window.abrirModalComparativo       = abrirModalComparativo;
+window.abrirModalRisco             = abrirModalRisco;
 window.carregarBolaDeNeveAside     = carregarBolaDeNeveAside;
 window.carregarReservaAside        = carregarReservaAside;
 window.carregarReservaEmergencia   = carregarReservaEmergencia;

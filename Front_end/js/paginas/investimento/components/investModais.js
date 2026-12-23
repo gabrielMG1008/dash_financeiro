@@ -7,7 +7,7 @@ import { fetchReserva } from './reservaEmergencia.js';
 
 const fmtBRL = v => 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-function abrirModal(titulo, conteudo) {
+export function abrirModal(titulo, conteudo) {
   // Limpa elementos de modais anteriores
   const tabelaAnterior = document.getElementById('bola-neve-tabela');
   if (tabelaAnterior) tabelaAnterior.remove();
