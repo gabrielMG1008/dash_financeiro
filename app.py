@@ -11,6 +11,7 @@ from Back_end.treatment.treatment import preparar_base_financeira
 from Back_end.paineis.pessoal.services.calculos import *
 from Back_end.paineis.investimento.routes.routes import bp as investimentos_bp
 from Back_end.paineis.metas.routes import bp as metas_bp
+from Back_end.paineis.central.routes import bp as central_bp
 from Back_end.data.faturas import historico_gastos_fatura, projecao_gastos_futuros
 
 # ── Caminhos ──────────────────────────────────────────────
@@ -226,6 +227,7 @@ def fatura_projecao():
 
 
 app.register_blueprint(metas_bp, url_prefix="/metas")
+app.register_blueprint(central_bp, url_prefix="/central")
 
 # ══════════════════════════════════════════════════════════
 if __name__ == "__main__":

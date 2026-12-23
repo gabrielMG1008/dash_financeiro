@@ -1,0 +1,148 @@
+/* ══════════════════════════════
+   PÁGINA — CENTRAL DE INTELIGÊNCIA
+══════════════════════════════ */
+.central-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 14px;
+}
+
+.central-topo h1 {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0 0 2px;
+}
+
+.central-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.central-coleta { font-size: 10px; color: #a1a1aa; }
+.central-erro   { font-size: 10px; color: var(--warn); }
+
+.central-cabecalho {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 12px;
+}
+
+/* ── Clima ── */
+.central-clima-destaque {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.central-temp {
+  font-family: 'DM Mono', monospace;
+  font-size: 40px;
+  color: var(--text);
+  line-height: 1;
+}
+
+.central-recomendacao {
+  background: var(--bg-card2);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--text);
+  max-width: 55%;
+}
+
+.central-clima-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+
+.central-cidade {
+  background: var(--bg-card2);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.central-cidade-nome {
+  font-size: 10px;
+  color: #a1a1aa;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.central-cidade-temp {
+  font-family: 'DM Mono', monospace;
+  font-size: 18px;
+  color: var(--text);
+}
+
+/* ── Indicadores ── */
+.central-indicadores {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+/* ── Notícias ── */
+.central-categorias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.central-chip {
+  background: var(--bg-card2);
+  border: 1px solid var(--border);
+  color: #a1a1aa;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 11px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.central-chip span { color: var(--text-muted); margin-left: 4px; }
+
+.central-chip.ativo {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #0e0e10;
+  font-weight: 600;
+}
+
+.central-chip.ativo span { color: #0e0e10; }
+
+.central-noticia {
+  display: block;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--border);
+  text-decoration: none;
+}
+
+.central-noticia:last-child { border-bottom: none; }
+.central-noticia:hover .central-noticia-titulo { color: var(--accent); }
+
+.central-noticia-titulo {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 3px;
+}
+
+.central-noticia-resumo {
+  font-size: 11px;
+  color: #a1a1aa;
+  margin-bottom: 3px;
+}
+
+@media (max-width: 1100px) {
+  .central-clima-grid   { grid-template-columns: repeat(3, 1fr); }
+  .central-indicadores  { grid-template-columns: repeat(3, 1fr); }
+}

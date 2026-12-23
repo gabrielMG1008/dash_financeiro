@@ -2,7 +2,7 @@
 //  COMPONENT — SIDEBAR (navegação de tabs)
 // ═══════════════════════════════════════════
 
-const TABS = ['metas', 'pessoal', 'negocios', 'investimentos'];
+const TABS = ['central', 'metas', 'pessoal', 'negocios', 'investimentos'];
 
 export function switchTab(tab) {
   // ── Troca o conteúdo principal ──
@@ -20,6 +20,8 @@ export function switchTab(tab) {
   const rightInvestimentos = document.getElementById('right-investimentos');
   if (rightPessoal)       rightPessoal.style.display       = tab === 'pessoal'       ? 'block' : 'none';
   if (rightInvestimentos) rightInvestimentos.style.display  = tab === 'investimentos' ? 'block' : 'none';
+  const rightCentral = document.getElementById('right-central');
+  if (rightCentral) rightCentral.style.display = tab === 'central' ? 'block' : 'none';
 
   // ── Carrega dados ao entrar na tab ──
   if (tab === 'investimentos') {
@@ -38,6 +40,10 @@ export function switchTab(tab) {
         }
       })
       .catch(() => {});
+  }
+
+    if (tab === 'central') {
+    window.carregarTudoCentral?.();
   }
 
     if (tab === 'metas') {

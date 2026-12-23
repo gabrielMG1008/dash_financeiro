@@ -16,6 +16,9 @@ import { carregarBolaDeNeveAside, abrirModalBolaDeNeve, fecharModalBolaDeNeve } 
 import { abrirModalAportes, abrirModalDesempenho, abrirModalReserva } from './paginas/investimento/components/investModais.js';
 import { carregarReservaEmergencia, carregarReservaAside } from './paginas/investimento/components/reservaEmergencia.js';
 
+// ── Central de Inteligência ────────────
+import { carregarTudoCentral } from './paginas/central/pages/central.js';
+
 // ── Metas ──────────────────────────────────
 import { carregarTudoMetas } from './paginas/metas/pages/metas.js';
 // metas.js já expõe abrirModalObjetivos, fecharModalObjetivos, metasCriarObjetivo,
@@ -41,7 +44,7 @@ window.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  switchTab('metas'); 
+  switchTab('central');
 });
 
 function carregarTudo() {
@@ -68,6 +71,7 @@ window.fecharModal                = fecharModal;
 window.carregarTudo               = carregarTudo;
 window.carregarTudoInvest         = carregarTudoInvest;
 window.carregarTudoMetas          = carregarTudoMetas;
+window.carregarTudoCentral        = carregarTudoCentral;
 window.verExtratos                = () => alert('Módulo de extratos — em breve.');
 window.abrirModalBolaDeNeve        = abrirModalBolaDeNeve;
 window.fecharModalBolaDeNeve       = fecharModalBolaDeNeve;
