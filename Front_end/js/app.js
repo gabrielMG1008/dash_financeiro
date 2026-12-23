@@ -20,6 +20,7 @@ import { carregarReservaEmergencia, carregarReservaAside } from './paginas/inves
 
 // ── Central de Inteligência ────────────
 import { carregarTudoCentral } from './paginas/central/pages/central.js';
+import { iniciarResumoFalado } from './paginas/central/components/resumoFalado.js';
 
 // ── Metas ──────────────────────────────────
 import { carregarTudoMetas } from './paginas/metas/pages/metas.js';
@@ -74,6 +75,7 @@ window.carregarTudo               = carregarTudo;
 window.carregarTudoInvest         = carregarTudoInvest;
 window.carregarTudoMetas          = carregarTudoMetas;
 window.carregarTudoCentral        = carregarTudoCentral;
+window.centralVerResumo           = iniciarResumoFalado;
 window.verExtratos                = () => alert('Módulo de extratos — em breve.');
 window.abrirModalBolaDeNeve        = abrirModalBolaDeNeve;
 window.fecharModalBolaDeNeve       = fecharModalBolaDeNeve;

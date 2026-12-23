@@ -51,7 +51,7 @@ def buscar_clima() -> list[dict]:
         "current":   "temperature_2m,apparent_temperature,weather_code,precipitation",
         "daily":     "temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code",
         "timezone":  "America/Sao_Paulo",
-        "forecast_days": 1,
+        "forecast_days": 7,
     }
     r = requests.get(URL, params=params, timeout=15)
     r.raise_for_status()
@@ -67,7 +67,18 @@ def buscar_clima() -> list[dict]:
         minima = round(diario["temperature_2m_min"][0])
         chuva  = int(diario["precipitation_probability_max"][0] or 0)
         codigo = int(diario["weather_code"][0])
+        semana = []
+        for k, dia in enumerate(diario["time"]):
+            mx = round(diario["temperature_2m_max"][k])
+            mn = round(diario["temperature_2m_min"][k])
+            ch = int(diario["precipitation_probability_max"][k] or 0)
+            cd = int(diario["weather_code"][k])
+            semana.append({"data": dia, "maxima": mx, "minima": mn, "chuva_pct": ch, "codigo": cd,
+                           "condicao": CONDICOES.get(cd, "—"), "recomendacao": _recomendacao(mx, mn, ch, cd)})
         resultado.append({
+            "semana":        semana,
+            "codigo_agora":  int(atual["weather_code"]),
+            "codigo_dia":    codigo,
             "local":         local["nome"],
             "temperatura":   round(atual["temperature_2m"]),
             "sensacao":      round(atual["apparent_temperature"]),

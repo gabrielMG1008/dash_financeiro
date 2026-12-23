@@ -25,7 +25,8 @@ def _forcar() -> bool:
 
 @bp.route("/clima")
 def clima():
-    return jsonify(com_cache("clima", TTL["clima"], buscar_clima, _forcar()))
+    # "clima_semana": nome novo para não reaproveitar o cache antigo, que só tinha o dia de hoje
+    return jsonify(com_cache("clima_semana", TTL["clima"], buscar_clima, _forcar()))
 
 
 @bp.route("/indicadores")

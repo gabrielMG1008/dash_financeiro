@@ -8,10 +8,13 @@ import { API } from '../../../config/api.js';
 let categoriaAtiva = 'destaques';
 let noticiasCache  = null;
 
+// Último dado de cada bloco: usado pelo "Ver resumo do dia" (voz + janela)
+export const estadoCentral = { clima: null, resumo: null, ativos: null };
+
 // Texto vindo de feeds externos: sempre escapado antes de ir para o HTML
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const linkSeguro = u => /^https?:\/\//i.test(u || '') ? esc(u) : '#';
+export const linkSeguro = u => /^https?:\/\//i.test(u || '') ? esc(u) : '#';
 
 const hora = iso => iso
   ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
@@ -46,39 +49,89 @@ function carregarSaudacao() {
   document.getElementById('central-data').textContent = data.charAt(0).toUpperCase() + data.slice(1);
 }
 
-// ── Clima ────────────────────────────────────────────────
+// ── Clima: uma cidade de cada vez, girando ──────────────
+const ICONE = c => c === 0 ? '☀️' : c <= 2 ? '🌤️' : c === 3 ? '☁️' : c <= 48 ? '🌫️'
+  : c <= 55 ? '🌦️' : c <= 67 ? '🌧️' : c <= 82 ? '🌦️' : '⛈️';
+const DIA = iso => new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+let rodizio = { i: 0, timer: null, pausado: false };
+
+function cartaoCidade(c, total, i) {
+  return `
+    <div class="clima-cidade" onclick="centralSemana(${i})" title="Clique para ver a semana">
+      <div class="clima-icone">${ICONE(c.codigo_agora ?? c.codigo_dia ?? 2)}</div>
+      <div style="flex:1;min-width:0;">
+        <div class="clima-nome">${esc(c.local)}</div>
+        <div class="clima-temp">${c.temperatura}°<span class="central-sub"> sensação ${c.sensacao}°</span></div>
+        <div class="central-sub">${esc(c.condicao_agora)} · ${c.minima}° / ${c.maxima}° ·
+          <span style="color:${c.chuva_pct >= 50 ? 'var(--accent2)' : 'inherit'}">☂ ${c.chuva_pct}%</span></div>
+      </div>
+      <div class="clima-ver">ver semana ›</div>
+    </div>
+    <div class="clima-pontos">${Array.from({ length: total }, (_, k) =>
+      `<span class="${k === i ? 'ativo' : ''}" onclick="event.stopPropagation();centralClimaIr(${k})"></span>`).join('')}</div>`;
+}
+
+function mostrarCidade(i) {
+  const cidades = estadoCentral.clima?.dados || [];
+  const el = document.getElementById('clima-rodizio');
+  if (!el || !cidades.length) return;
+  rodizio.i = (i + cidades.length) % cidades.length;
+  el.classList.remove('entrando');
+  void el.offsetWidth;                       // reinicia a animação
+  el.innerHTML = cartaoCidade(cidades[rodizio.i], cidades.length, rodizio.i);
+  el.classList.add('entrando');
+}
+
+function iniciarRodizio() {
+  clearInterval(rodizio.timer);
+  rodizio.timer = setInterval(() => { if (!rodizio.pausado) mostrarCidade(rodizio.i + 1); }, 5000);
+}
+
+window.centralClimaIr = k => { mostrarCidade(k); iniciarRodizio(); };
+
+window.centralSemana = async i => {
+  const c = (estadoCentral.clima?.dados || [])[i];
+  if (!c) return;
+  const { abrirModal } = await import('../../investimento/components/investModais.js');
+  abrirModal(`Clima da semana · ${c.local}`, c.semana ? `
+    <div class="clima-semana">${c.semana.map((d, k) => `
+      <div class="clima-dia ${k === 0 ? 'hoje' : ''}">
+        <div class="clima-dia-nome">${k === 0 ? 'Hoje' : DIA(d.data)}</div>
+        <div class="clima-dia-icone">${ICONE(d.codigo)}</div>
+        <div class="clima-dia-cond">${esc(d.condicao)}</div>
+        <div class="clima-dia-temp"><b>${d.maxima}°</b> <span>${d.minima}°</span></div>
+        <div class="clima-dia-chuva" style="color:${d.chuva_pct >= 50 ? 'var(--accent2)' : '#a1a1aa'}">☂ ${d.chuva_pct}%</div>
+        <div class="clima-dia-rec">${esc(d.recomendacao)}</div>
+      </div>`).join('')}
+    </div>
+    <div class="central-sub" style="margin-top:8px;">Previsão Open-Meteo · ${esc(aviso(estadoCentral.clima).replace(/<[^>]+>/g, ''))}</div>`
+    : '<div class="central-sub">Clique em "Atualizar agora" para buscar a previsão da semana.</div>');
+};
+
 async function carregarClima(forcar) {
   const el = document.getElementById('central-clima');
   try {
     const b = await getBloco('clima', forcar);
+    estadoCentral.clima = b;
     document.getElementById('central-clima-aviso').innerHTML = aviso(b);
     if (!b.dados) { el.innerHTML = ''; return; }
 
     const cidades = b.dados;
-    // Resumo da região: o pior caso é o que importa para sair de casa
     const maxChuva = Math.max(...cidades.map(c => c.chuva_pct));
     const maisChuvosa = cidades.find(c => c.chuva_pct === maxChuva);
-    const principal = cidades[0];
 
     el.innerHTML = `
-      <div class="central-clima-destaque">
-        <div>
-          <div class="central-temp">${principal.temperatura}°</div>
-          <div class="central-sub">${esc(principal.local)} · ${esc(principal.condicao_agora)} · sensação ${principal.sensacao}°</div>
-        </div>
+      <div class="clima-linha">
+        <div id="clima-rodizio" class="clima-rodizio"></div>
         <div class="central-recomendacao">💡 ${esc(maisChuvosa.recomendacao)}
           <div class="central-sub">maior chance de chuva na região: ${maxChuva}% (${esc(maisChuvosa.local)})</div>
         </div>
-      </div>
-      <div class="central-clima-grid">
-        ${cidades.map(c => `
-          <div class="central-cidade">
-            <div class="central-cidade-nome">${esc(c.local)}</div>
-            <div class="central-cidade-temp">${c.temperatura}°</div>
-            <div class="central-sub">${c.minima}° / ${c.maxima}°</div>
-            <div class="central-sub" style="color:${c.chuva_pct >= 50 ? 'var(--accent2)' : 'var(--text-muted)'}">☂ ${c.chuva_pct}%</div>
-          </div>`).join('')}
       </div>`;
+    const rod = document.getElementById('clima-rodizio');
+    rod.addEventListener('mouseenter', () => rodizio.pausado = true);
+    rod.addEventListener('mouseleave', () => rodizio.pausado = false);
+    mostrarCidade(rodizio.i);
+    iniciarRodizio();
   } catch (e) {
     el.innerHTML = `<div class="error-state">Erro ao carregar clima: ${esc(e.message)}</div>`;
   }
@@ -119,14 +172,14 @@ async function carregarIndicadores(forcar) {
 }
 
 // ── IA: resumo do dia e explicação por categoria ─────────
-const SEM_CHAVE_HTML = `
+export const SEM_CHAVE_HTML = `
   <div class="central-sub" style="line-height:1.6;">
     Para ativar o resumo explicado, crie o arquivo <code>.env</code> na pasta do projeto
     (use o <code>.env.example</code> como modelo) com a sua chave grátis do Gemini:
     <code>GEMINI_API_KEY=sua_chave</code>. Depois reinicie o dash.
   </div>`;
 
-function itensIA(itens) {
+export function itensIA(itens) {
   if (!itens?.length) return '<div class="central-sub">A IA não achou nada com efeito prático para explicar agora.</div>';
   return itens.map(it => `
     <div class="central-ia-item">
@@ -145,21 +198,21 @@ function itensIA(itens) {
     '<div class="central-sub central-ia-nota">Fato em cima; o trecho com a barra lateral é interpretação da IA a partir das notícias, não recomendação de investimento.</div>';
 }
 
-async function carregarResumoIA(forcar) {
-  const el = document.getElementById('central-resumo');
-  if (forcar) el.innerHTML = '<div class="loading"><span class="spinner"></span>a IA está lendo as notícias…</div>';
+// O resumo do dia é gerado em segundo plano ao abrir a Central, para o botão
+// "Ver resumo do dia" já ter tudo pronto quando for clicado.
+export async function carregarResumoIA(forcar) {
+  const st = document.getElementById('central-resumo-status');
+  if (st) st.textContent = 'preparando o resumo…';
   try {
     const b = await getBloco('resumo-ia', forcar);
-    const avisoEl = document.getElementById('central-resumo-aviso');
-    if (b.sem_chave) { avisoEl.innerHTML = ''; el.innerHTML = SEM_CHAVE_HTML; return; }
-    avisoEl.innerHTML = b.coletado_em
-      ? aviso(b).replace('coletado', `gerado por ${esc(b.dados?.servico || 'IA')}`)
-      : '';
-    if (!b.dados) { el.innerHTML = `<div class="error-state">A IA não respondeu: ${esc(b.erro)}</div>`; return; }
-    el.innerHTML = (b.dados.manchete ? `<div class="central-ia-manchete">${esc(b.dados.manchete)}</div>` : '')
-                 + itensIA(b.dados.itens);
+    estadoCentral.resumo = b;
+    if (st) st.textContent = b.sem_chave ? 'sem chave da IA'
+      : b.dados ? `pronto · ${hora(b.coletado_em)}` : 'a IA não respondeu';
+    return b;
   } catch (e) {
-    el.innerHTML = `<div class="error-state">Erro no resumo: ${esc(e.message)}</div>`;
+    if (st) st.textContent = 'erro no resumo';
+    estadoCentral.resumo = { erro: e.message };
+    return estadoCentral.resumo;
   }
 }
 
@@ -194,7 +247,6 @@ window.centralExplicar = async (forcar = false) => {
   if (cat === categoriaAtiva) desenharExplicacao();
 };
 
-window.centralGerarResumo = () => carregarResumoIA(true);
 
 // ── Notícias ─────────────────────────────────────────────
 let mostrarOcultas = false;
@@ -296,11 +348,12 @@ async function carregarNoticias(forcar) {
 }
 
 // ── Seus ativos nas notícias ─────────────────────────────
-async function carregarMeusAtivos() {
+export async function carregarMeusAtivos() {
   const el = document.getElementById('central-ativos');
   try {
     const r = await fetch(`${API}/central/meus-ativos`);
     const d = await r.json();
+    estadoCentral.ativos = d;
     if (d.erro && !d.ativos?.length) { el.innerHTML = `<div class="central-sub">indisponível: ${esc(d.erro)}</div>`; return; }
     const com = d.ativos.filter(a => a.noticias.length);
     const sem = d.ativos.filter(a => !a.noticias.length).map(a => a.ticker);

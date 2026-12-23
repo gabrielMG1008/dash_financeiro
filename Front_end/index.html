@@ -40,17 +40,6 @@
       </div>
     </div>
 
-    <div class="chart-card" id="central-resumo-card">
-      <div class="central-cabecalho">
-        <div class="chart-title" style="margin:0;"><span class="chart-title-dot" style="background:#a78bfa;"></span>Resumo do dia</div>
-        <div style="display:flex;gap:10px;align-items:baseline;">
-          <div id="central-resumo-aviso"></div>
-          <button class="central-link-btn" onclick="centralGerarResumo()">gerar de novo</button>
-        </div>
-      </div>
-      <div id="central-resumo"><div class="loading"><span class="spinner"></span>a IA está lendo as notícias…</div></div>
-    </div>
-
     <div class="chart-card">
       <div class="central-cabecalho">
         <div class="chart-title" style="margin:0;"><span class="chart-title-dot"></span>Clima na região</div>
@@ -291,6 +280,8 @@
   <div id="right-central">
     <div class="right-section">
       <div class="right-section-label">Central</div>
+      <button class="right-btn right-btn-destaque" onclick="centralVerResumo()">🔊 Ver resumo do dia</button>
+      <div class="central-sub" id="central-resumo-status" style="margin:2px 0 8px;text-align:center;"></div>
       <button class="right-btn" onclick="centralAtualizar()">Atualizar agora</button>
       <div class="central-sub" style="margin-top:8px;line-height:1.5;">
         Clima a cada 30 min, indicadores e notícias a cada 1 h. Fora disso, abre o que já foi coletado.
