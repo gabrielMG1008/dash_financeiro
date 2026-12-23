@@ -146,35 +146,53 @@ export async function abrirModalComparativo() {
 // ══ Risco e concentração ═════════════════════════════════
 function explicarRisco(d) {
   const m = d.maior_posicao;
-  const c12 = d.carteira_12m, ib = d.ibovespa_12m;
-  const frases = [
-    `Seu dinheiro na bolsa está em <b>${d.total_ativos} ativos</b>, mas como os pesos são diferentes,
-     é como se fossem <b>${num(d.ativos_efetivos)}</b> de mesmo tamanho. Quanto mais perto do número real, mais espalhado está o risco.
-     ${m ? `O maior é <b>${esc(m.ticker)}</b>, com ${num(m.peso_pct)}% da carteira${m.peso_pct >= 40 ? ': se ele cair, a carteira inteira sente bastante' : ''}.` : ''}`
-  ];
-  if (c12) {
-    frases.push(`<b>Oscilação</b> é o quanto o valor costuma variar em um ano: a sua carteira de hoje oscilou <b>${num(c12.volatilidade_pct)}%</b>
-      ${ib ? `(o Ibovespa, ${num(ib.volatilidade_pct)}%)` : ''}. Menos que o Ibovespa = carteira mais calma que a média da bolsa.`);
-    frases.push(c12.maior_queda_pct < 0
-      ? `<b>Maior queda</b> é o pior tombo do topo até o fundo seguinte: quem tivesse a sua carteira de hoje teria visto ela
-         cair <b>${num(Math.abs(c12.maior_queda_pct))}%</b> entre ${dataBR(c12.queda_de)} e ${dataBR(c12.queda_ate)}.
-         É uma boa medida de quanto de susto aguentar sem vender no pior momento.`
-      : `<b>Maior queda:</b> a sua carteira de hoje não teve queda nos últimos 12 meses.`);
+  const segs = d.segmentos || [];
+  const top = segs[0];
+  const c12 = d.carteira_12m;
+  const itens = [];
+
+  if (m) {
+    itens.push(`<b>${esc(m.ticker)}</b> é o maior peso da carteira (<b>${num(m.peso_pct)}%</b>): se ele oscilar, a carteira sente.
+      <span class="cr-tag">${esc(m.segmento)}</span>`);
   }
+  if (top) {
+    const outros = top.ativos.length > 1 ? ` (${esc(top.ativos.join(' + '))})` : '';
+    itens.push(`Maior exposição: <b>${esc(top.nome)}</b>, com <b>${num(top.peso_pct)}%</b> da carteira${outros}.
+      ${top.o_que_afeta ? `O que pode derrubar: ${esc(top.o_que_afeta)}.` : ''}`);
+    // 2º segmento parecido (ex.: CRIs + bancos dependem dos dois de juros e crédito)
+    const financeiro = segs.filter(g => ['cri', 'banco', 'seguros'].includes(g.id));
+    const pesoFin = financeiro.reduce((t, g) => t + g.peso_pct, 0);
+    const riscoUnico = financeiro.length > 1 && pesoFin >= 60;
+    if (riscoUnico) {
+      itens.push(`<span style="color:var(--warn)">Atenção:</span> ${financeiro.map(g => esc(g.nome)).join(' e ')}
+        somam <b>${num(pesoFin)}%</b> e dependem do mesmo motor (juros e crédito). Na prática, é um risco só.`);
+      itens.push(`<b>Para equilibrar:</b> o que não depende de juros e crédito, como FIIs de tijolo (logística, shoppings, lajes)
+        ou ações de energia, saneamento e consumo.`);
+    } else if (top.equilibra) {
+      itens.push(`<b>Para equilibrar:</b> ${esc(top.equilibra)}. Eles compensam o risco de ${esc(top.nome)}.`);
+    }
+  }
+  if (c12) {
+    itens.push(c12.maior_queda_pct < 0
+      ? `Pior queda nos últimos 12 meses: <b style="color:var(--negative)">${num(Math.abs(c12.maior_queda_pct))}%</b>
+         (${dataBR(c12.queda_de)} → ${dataBR(c12.queda_ate)}).`
+      : 'Sem queda nos últimos 12 meses.');
+  }
+  const semCadastro = segs.filter(g => g.sem_cadastro).flatMap(g => g.ativos);
+
   return `
     <div class="cr-explica">
-      <div class="cr-explica-titulo">Em palavras simples</div>
-      ${frases.map(f => `<p>${f}</p>`).join('')}
-      <p class="cr-explica-uso"><b>Como isso ajuda:</b> mostra se você está apostando demais em um ativo só e quanto a
-      carteira pode balançar, para os aportes seguirem um plano (por exemplo, reforçar o que está com pouco peso) em vez do impulso.
-      Usa o passado; não prevê o que vai acontecer.</p>
+      <div class="cr-explica-titulo">Resumo</div>
+      <ul class="cr-lista">${itens.map(i => `<li>${i}</li>`).join('')}</ul>
+      <div class="cr-sub" style="margin-top:6px;">Indica o tipo de investimento, não um ativo específico: a escolha dentro dele é sua.
+        ${semCadastro.length ? ` Sem segmento cadastrado: ${esc(semCadastro.join(', '))}.` : ''}</div>
     </div>`;
 }
 
 function detalheRisco(d) {
   const barras = d.ativos.map(a => `
     <div class="cr-barra-linha">
-      <span class="cr-barra-nome">${esc(a.ticker)}</span>
+      <span class="cr-barra-nome" title="${esc(a.segmento)}">${esc(a.ticker)}</span>
       <div class="cr-barra"><div style="width:${Math.min(a.peso_pct, 100)}%"></div></div>
       <span class="cr-barra-valor">${num(a.peso_pct)}%</span>
     </div>`).join('');
@@ -187,8 +205,14 @@ function detalheRisco(d) {
       <td style="color:${cor(r.retorno_12m_pct)}">${pct(r.retorno_12m_pct)}</td></tr>`
     : `<tr><td>${nome}</td><td colspan="3" class="cr-sub">indisponível</td></tr>`;
   return `
-    <div class="cr-secao">Peso de cada ativo
-      <span class="cr-sub">${d.classes.map(c => `${esc(c.classe)} ${num(c.peso_pct)}%`).join(' · ')}</span></div>
+    <div class="cr-secao">Por tipo de investimento</div>
+    ${(d.segmentos || []).map(g => `
+      <div class="cr-barra-linha">
+        <span class="cr-barra-nome cr-barra-seg">${esc(g.nome)}</span>
+        <div class="cr-barra"><div style="width:${Math.min(g.peso_pct, 100)}%;background:#a78bfa;"></div></div>
+        <span class="cr-barra-valor">${num(g.peso_pct)}%</span>
+      </div>`).join('')}
+    <div class="cr-secao" style="margin-top:16px;">Por ativo</div>
     ${barras}
     <div class="cr-secao" style="margin-top:16px;">Últimos 12 meses</div>
     <table class="cr-tabela">

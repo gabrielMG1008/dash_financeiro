@@ -47,3 +47,12 @@ td .cr-sub, .cr-tabela .cr-sub { display: block; }
 .cr-secao { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
 .cr-detalhes summary { font-size: 11px; color: var(--accent); cursor: pointer; }
 .cr-detalhe-tipo { font-size: 11px; color: var(--text); margin-top: 8px; }
+
+.cr-lista { margin: 0; padding-left: 18px; }
+.cr-lista li { font-size: 12.5px; line-height: 1.6; color: #d4d4d8; margin-bottom: 6px; }
+.cr-lista b { color: var(--text); }
+.cr-tag {
+  display: inline-block; font-size: 10px; color: #c4b5fd; background: rgba(167,139,250,.12);
+  border-radius: 999px; padding: 1px 8px; margin-left: 4px;
+}
+.cr-barra-seg { width: 170px; font-family: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
