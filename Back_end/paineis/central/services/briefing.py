@@ -88,7 +88,8 @@ def _coletar(categorias: list[dict], ids: list[str] | None, por_cat: int) -> lis
 
 
 def gerar_resumo_do_dia(categorias: list[dict]) -> dict:
-    noticias = _coletar([c for c in categorias if c["id"] != "destaques"], None, 6)
+    # 4 por categoria (mais os "quem é" ligados a elas): pedido menor, resposta mais rápida
+    noticias = _coletar([c for c in categorias if c["id"] != "destaques"], None, 4)
     if not noticias:
         raise RuntimeError("sem notícias para resumir")
     pedido = (f"Notícias de hoje (já filtradas):\n{_lista_numerada(noticias)}\n"
@@ -103,7 +104,7 @@ def explicar_categoria(categorias: list[dict], cat_id: str) -> dict:
     cat = next((c for c in categorias if c["id"] == cat_id), None)
     if not cat:
         raise ValueError(f"categoria '{cat_id}' não existe")
-    noticias = _coletar([cat], None, 8)
+    noticias = _coletar([cat], None, 6)
     if not noticias:
         raise RuntimeError("sem notícias nesta categoria")
     pedido = (f"Notícias de hoje da categoria {cat['nome']}:\n{_lista_numerada(noticias)}\n"

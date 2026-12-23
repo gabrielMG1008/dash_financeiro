@@ -122,7 +122,10 @@ def _tentar_modelo(chave: str, nome: str, sistema: str, pedido: str):
                 print(f"⚠️ Central/IA: {nome} sobrecarregado ({_status(e)}), tentando de novo…")
                 continue
             return None, e        # 404, 400, 403, 429: insistir não adianta
-        except requests.RequestException as e:   # sem internet, tempo esgotado
+        except requests.Timeout as e:             # modelo lento demais: o próximo pode ser mais rápido
+            print(f"⚠️ Central/IA: {nome} demorou demais, passando para o próximo modelo")
+            return None, e
+        except requests.RequestException as e:   # sem internet
             return None, e
     return None, erro
 
@@ -148,7 +151,7 @@ def _gemini(chave: str, modelo: str | None, sistema: str, pedido: str) -> dict:
             if st == 404:
                 aposentado = True
                 continue
-            if st in (500, 502, 503, 504):
+            if st in (500, 502, 503, 504) or isinstance(erro, requests.Timeout):
                 continue
             raise erro
         if modelo or not aposentado:
@@ -160,22 +163,52 @@ def _gemini(chave: str, modelo: str | None, sistema: str, pedido: str) -> dict:
     if _status(erro) in (500, 502, 503, 504):
         raise RuntimeError("Gemini: servidores do Google sobrecarregados agora; "
                            "tente 'gerar de novo' em alguns minutos")
+    if isinstance(erro, requests.Timeout):
+        raise RuntimeError("Gemini: os modelos demoraram demais para responder; "
+                           "tente 'gerar de novo' em alguns minutos")
     raise erro
+
+
+_rejeitam_raciocinio: set[str] = set()   # modelos que recusaram a configuração de raciocínio
+
+
+def _config_raciocinio(modelo: str) -> dict | None:
+    """
+    Os modelos novos "pensam" antes de responder, o que é lento e desnecessário
+    para resumir notícias. Pede o mínimo de raciocínio.
+    """
+    if modelo in _rejeitam_raciocinio:
+        return None
+    v = _versao(modelo)
+    if v >= (3, 0):
+        return {"thinkingLevel": "low"}
+    if v >= (2, 5) and "pro" not in modelo:
+        return {"thinkingBudget": 0}
+    return None
 
 
 def _gemini_chamar(chave: str, modelo: str, sistema: str, pedido: str) -> dict:
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
+    config = {"temperature": 0.3, "responseMimeType": "application/json", "maxOutputTokens": 8192}
+    raciocinio = _config_raciocinio(modelo)
+    if raciocinio:
+        config["thinkingConfig"] = raciocinio
     corpo = {
         "systemInstruction": {"parts": [{"text": sistema}]},
         "contents": [{"role": "user", "parts": [{"text": pedido}]}],
-        "generationConfig": {"temperature": 0.3, "responseMimeType": "application/json"},
+        "generationConfig": config,
     }
-    r = requests.post(url, params={"key": chave}, json=corpo, timeout=90)
+    # 10 s para conectar, até 120 s esperando a resposta
+    r = requests.post(url, params={"key": chave}, json=corpo, timeout=(10, 120))
+    if r.status_code == 400 and raciocinio and "think" in r.text.lower():
+        _rejeitam_raciocinio.add(modelo)          # este modelo não aceita: repete sem
+        return _gemini_chamar(chave, modelo, sistema, pedido)
     if r.status_code == 429:
         raise RuntimeError("Gemini: limite do plano grátis atingido")
     r.raise_for_status()
     partes = r.json()["candidates"][0]["content"]["parts"]
-    return _json_da_resposta("".join(p.get("text", "") for p in partes))
+    # ignora as partes de "pensamento", fica só com a resposta
+    return _json_da_resposta("".join(p.get("text", "") for p in partes if not p.get("thought")))
 
 
 def _groq(chave: str, modelo: str, sistema: str, pedido: str) -> dict:
